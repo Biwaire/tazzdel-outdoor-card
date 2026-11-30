@@ -1,0 +1,296 @@
+/* tazzdel-outdoor-card @@VERSION@@ · vue « Installation solaire extérieur » de tazzdel, en carte Home Assistant.
+   Création : tazzdel · intégration en carte : Biwaire. Projet communautaire non officiel. */
+const VERSION = '@@VERSION@@';
+
+/*@@VIEW@@*/
+
+// feuilles de style ajoutées par la vue : html/body → conteneurs de la carte
+const rwCss = css => css.replace(/(^|[\s,>+~(}{\/])(html|body)(?=[\s.#:\[,{>+~)])/g, (_, p, t) => p + (t === 'html' ? '.zh' : '.zb'));
+const TZ_SCOPED = new Set(['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'mousemove', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel',
+  'touchstart', 'touchend', 'touchmove', 'touchcancel', 'keydown', 'keyup', 'wheel', 'input', 'change']);
+// température intérieure (thermostat, salon…) et verrou de la voiture : même détection que tazzdel
+function houseTemp(st) {
+  const ok = /salon|maison|living|s[eé]jour|int[eé]rieur|interieur|chambre|bureau|cuisine|indoor|thermostat|ambiance/i,
+    ko = /ext[eé]rieur|exterieur|outdoor|dehors|garage|batter|cpu|zendure|solarflow|hyper|ballon|eau|cumulus|shelly|forecast|prevision|pr[eé]vision/i;
+  let best = null, bs = -1;
+  Object.keys(st).forEach(i => {
+    const o = st[i], a = (o && o.attributes) || {}, nm = i + ' ' + (a.friendly_name || ''); let v = null, sc = 0;
+    if (i.indexOf('climate.') === 0) { v = a.current_temperature; sc = 2; }
+    else if (i.indexOf('sensor.') === 0 && a.device_class === 'temperature') { v = parseFloat(o.state); sc = 1; } else return;
+    if (v == null || !isFinite(+v) || +v < -5 || +v > 45 || ko.test(nm)) return;
+    if (ok.test(nm)) sc += 3; else if (sc < 2) return;
+    if (sc > bs) { bs = sc; best = +v; }
+  });
+  return best;
+}
+
+
+class TazzdelOutdoorCard extends HTMLElement {
+  static getConfigElement() { return document.createElement('tazzdel-outdoor-card-editor'); }
+  static getStubConfig() { return {}; }
+  setConfig(c) {
+    if (!c) throw new Error('configuration manquante');
+    const k = o => JSON.stringify([o && o.brand, o && o.brand_sub, o && o.brand_logo]), re = this._built && this._c && k(this._c) !== k(c);
+    this._c = Object.assign({ has_car: true }, c); this._det = null;
+    if (re) { this._teardown(); if (this._h && this.isConnected) this._build(); }   // marque changée : on reconstruit la vue
+  }
+  set hass(h) { this._h = h; if (!this._built && this.isConnected) this._build(); }
+  get hass() { return this._h; }
+  get _hass() { return this._h; }
+  getCardSize() { return 8; }
+  getGridOptions() { return { columns: 'full', min_columns: 6 }; }
+  connectedCallback() { if (!this._built && this._h) this._build(); }
+  disconnectedCallback() { this._teardown(); }
+  _build() { this._built = true; this._buildTazz(); }
+  _stop() {}
+  _teardown() {
+    const z = this._tz; this._tz = null;
+    if (z) { z.dead = true; z.timers.forEach(clearTimeout); z.intervals.forEach(clearInterval); z.rafs.forEach(cancelAnimationFrame);
+      z.listeners.forEach(([t, ty, f, o]) => { try { t.removeEventListener(ty, f, o); } catch (e) {} }); z.mo && z.mo.disconnect(); z.ro && z.ro.disconnect(); clearInterval(z.pump); }
+    if (this._io) this._io.disconnect(); if (this._ro0) this._ro0.disconnect();
+    if (this.shadowRoot) this.shadowRoot.innerHTML = '';
+    this._built = false; this._card = null;
+  }
+  _buildTazz() {
+    const r = this.shadowRoot || this.attachShadow({ mode: 'open' });
+    r.innerHTML = `<style>
+      :host{display:block}
+      ha-card.tz{overflow:hidden;background:#03070c;border-radius:var(--ha-card-border-radius,12px);position:relative}
+      .tzw{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;margin:0 auto}
+      .zh,.zb{position:absolute;inset:0;margin:0;font-family:Inter,Roboto,system-ui,sans-serif;color:#eaf6ff;line-height:normal;letter-spacing:normal}
+      #stage{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;transform:scale(var(--s,.5));overflow:hidden}
+      #lum{position:absolute;left:0;top:0;width:1672px;height:941px;display:block}
+      #bnDock{display:none!important}
+      #solSw .swc.arm{outline:3px solid #ffd24a!important;outline-offset:-3px}
+      .tzmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font:700 16px Inter,Roboto,sans-serif;color:#9fc8ff}
+      .tzt{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);z-index:99999;max-width:80%;padding:10px 18px;border-radius:12px;background:rgba(4,12,26,.92);border:1px solid rgba(127,212,255,.6);color:#eaf6ff;font:600 15px Inter,Roboto,sans-serif;pointer-events:none;transition:opacity .4s}
+      .fsb{position:absolute;right:10px;bottom:10px;z-index:99998;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(4,10,18,.66);border:1px solid rgba(127,212,255,.5);color:#cfeaff;font-size:18px}
+      ha-card.tz.fs,ha-card.tz:fullscreen{position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;border-radius:0;background:#000;display:flex;align-items:center;justify-content:center}
+      ha-card.tz.fs .tzw,ha-card.tz:fullscreen .tzw{width:min(100vw,calc(100vh * 1672 / 941))}
+    </style><ha-card class="tz"><div class="tzw"><div class="zh"><div class="zb lum sol"><div id="stage"><div id="lum"></div><div id="bnDock"></div></div></div></div>
+      <div class="tzmsg" id="tzmsg">Chargement de la vue extérieure…</div></div><div class="fsb" id="tzfs" title="Plein écran">⛶</div></ha-card>`;
+    const card = this._card = r.querySelector('ha-card'), box = r.querySelector('.tzw'), stage = r.getElementById('stage');
+    const fit = () => { const w = box.clientWidth; if (w) stage.style.setProperty('--s', (w / 1672).toFixed(5)); };
+    const z = this._tz = { dead: false, timers: new Set(), intervals: new Set(), rafs: new Set(), listeners: [], own: Object.create(null) };
+    z.ro = new ResizeObserver(fit); z.ro.observe(box); fit();
+    r.getElementById('tzfs').onclick = e => {
+      e.stopPropagation(); const d = document, cur = d.fullscreenElement || d.webkitFullscreenElement;
+      if (cur || card.classList.contains('fs')) { if (cur) (d.exitFullscreen || d.webkitExitFullscreen).call(d); card.classList.remove('fs'); setTimeout(fit, 80); return; }
+      const req = card.requestFullscreen || card.webkitRequestFullscreen, fake = () => card.classList.add('fs');
+      try { const p = req ? req.call(card, { navigationUI: 'hide' }) : (fake(), null); p && p.catch && p.catch(fake); } catch (x) { fake(); }
+      try { screen.orientation.lock('landscape').catch(() => {}); } catch (x) {}
+      setTimeout(fit, 120);
+    };
+    setTimeout(() => { if (z.dead) return; const m = r.getElementById('tzmsg'); m && m.remove(); this._runTazz(TAZZ, r, z); }, 0);
+  }
+  _tazzData(D, UN, X) {
+    const h = this._h; if (!h) return; const S = h.states, c = this._c;
+    const inv = c.invert_grid ? -1 : 1, pv = Math.max(0, this._num(this._ent('pv')) || 0), grid = (this._num(this._ent('grid')) || 0) * inv;
+    const bats = this._bats().slice(0, 4).map((b, i) => {
+      let p = (b.power_in || b.power_out) ? (this._num(b.power_in) || 0) - (this._num(b.power_out) || 0) : (this._num(b.power) || 0);
+      if (b.invert) p = -p; if (c.invert_bat) p = -p;
+      return { name: b.name || 'Batterie ' + (i + 1), id: b.level || b.power || ('b' + i), lvlE: b.level, min: b.min, max: b.max, p, lvl: this._num(b.level), tmp: b.temperature ? this._num(b.temperature) : null };
+    });
+    const batSum = bats.reduce((a, b) => a + b.p, 0), car = c.has_car !== false;
+    const ev = car ? Math.max(0, this._num(this._ent('ev')) || 0) : 0, homeE = this._ent('home');
+    const home = homeE ? Math.max(0, this._num(homeE) || 0) : Math.max(0, pv + grid - batSum - ev);
+    const we = this._st(c.weather || this._detect().weather), sc = this._solcast(), num = id => id ? this._num(id) : null;
+    const ent = c.entities || {}, lock = ent.ev_lock && S[ent.ev_lock];
+    Object.assign(D, { live: true, pv, grid, ev, evExt: false, evSoc: num(ent.ev_soc) || 0, lockCfg: !!ent.ev_lock, ...(ent.ev_lock ? { evLock: lock ? (/unlocked|open|unlocking|on/.test(lock.state) ? 'unlocked' : 'locked') : null } : {}),
+      wx: we ? we.state : 'sunny', temp: we && we.attributes && isFinite(+we.attributes.temperature) ? +we.attributes.temperature : null,
+      tin: ent.house_temp ? num(ent.house_temp) : houseTemp(S), today: num(sc.today) || 0, tomorrow: num(sc.tomorrow) || 0 });
+    D.lvl = bats.map(b => b.lvl == null ? null : b.lvl); D.p = bats.map(b => b.p); D.tmp = bats.map(b => b.tmp);
+    UN.length = 0; bats.forEach(b => UN.push({ name: b.name, id: b.id, lvl: b.lvlE }));
+    this._bInfo = bats;
+    // prévision Solcast détaillée du jour : [[heure, kW], …]
+    const sd = this._st(sc.today), det = sd && sd.attributes && (sd.attributes.detailedForecast || sd.attributes.detailed_forecast);
+    D.fc = Array.isArray(det) ? det.map(d => { const t = new Date(d.period_start); return [t.getHours() + t.getMinutes() / 60, +(d.pv_estimate ?? d.pv_estimate50 ?? 0)]; }) : [];
+    X.house = home; X.chg = bats.reduce((a, b) => a + Math.max(0, b.p), 0); X.dis = bats.reduce((a, b) => a + Math.max(0, -b.p), 0);
+  }
+  _runTazz(T, root, z) {
+    const card = this, Wn = window, Dc = document;
+    const zh = root.querySelector('.zh'), zb = root.querySelector('.zb');
+    const head = Dc.createElement('div'); head.className = 'zhead'; root.insertBefore(head, root.firstChild);
+    const base = Dc.createElement('style'); base.textContent = T.CSS; head.appendChild(base);
+    const fail = e => console.error('[solar-outdoor-card · tazzdel]', e);
+    const sT = (fn, ms, ...a) => { const id = Wn.setTimeout(() => { z.timers.delete(id); if (z.dead) return; try { typeof fn === 'function' && fn(...a); } catch (e) { fail(e); } }, ms); z.timers.add(id); return id; };
+    const sI = (fn, ms, ...a) => { const id = Wn.setInterval(() => { if (z.dead) return; try { typeof fn === 'function' && fn(...a); } catch (e) { fail(e); } }, ms); z.intervals.add(id); return id; };
+    const cT = id => { z.timers.delete(id); Wn.clearTimeout(id); }, cI = id => { z.intervals.delete(id); Wn.clearInterval(id); };
+    const rAF = fn => { const id = Wn.requestAnimationFrame(t => { z.rafs.delete(id); if (z.dead) return; if (Dc.hidden) { rAF(fn); return; } try { fn(t); } catch (e) { fail(e); } }); z.rafs.add(id); return id; };
+    const cAF = id => { z.rafs.delete(id); Wn.cancelAnimationFrame(id); };
+    const addL = (tgt, scoped) => (ty, fn, o) => { if (ty === 'resize') return; const t = TZ_SCOPED.has(ty) ? root : tgt; t.addEventListener(ty, fn, o); z.listeners.push([t, ty, fn, o]); };
+    const remL = tgt => (ty, fn, o) => (TZ_SCOPED.has(ty) ? root : tgt).removeEventListener(ty, fn, o);
+    const toast = m => { let t = root.querySelector('.tzt'); if (!t) { t = Dc.createElement('div'); t.className = 'tzt'; root.querySelector('.tzw').appendChild(t); } t.textContent = m; t.style.opacity = 1; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = 0; }, 3500); };
+    const getHass = () => card._h;
+    const loc = { search: '', hash: '', href: location.href, pathname: location.pathname };
+    const bound = new Map(), bind = (o, v) => { let b = bound.get(v); if (!b) { b = v.bind(o); bound.set(v, b); } return b; };
+    let winP, docP;
+    const WOV = { setTimeout: sT, setInterval: sI, clearTimeout: cT, clearInterval: cI, requestAnimationFrame: rAF, cancelAnimationFrame: cAF,
+      addEventListener: addL(Wn), removeEventListener: remL(Wn), getHass, location: loc,
+      innerWidth: () => zh.clientWidth || Wn.innerWidth, innerHeight: () => zh.clientHeight || Wn.innerHeight };
+    winP = new Proxy({}, {
+      get(t, k) { if (k === 'window' || k === 'self' || k === 'globalThis' || k === 'parent' || k === 'top') return winP; if (k === 'document') return docP;
+        if (k === 'innerWidth' || k === 'innerHeight') return WOV[k](); if (typeof k === 'string' && k in WOV) return WOV[k];
+        if (k in z.own) return z.own[k]; const v = Wn[k]; return typeof v === 'function' && typeof k === 'string' && /^[a-z]/.test(k) ? bind(Wn, v) : v; },
+      set(t, k, v) { z.own[k] = v; return true; }, has(t, k) { return k in z.own || k in Wn; }, deleteProperty(t, k) { delete z.own[k]; return true; }
+    });
+    const DOV = { body: () => zb, head: () => head, documentElement: () => zh, defaultView: () => winP,
+      getElementById: () => id => root.getElementById(id), querySelector: () => q => root.querySelector(q), querySelectorAll: () => q => root.querySelectorAll(q),
+      elementFromPoint: () => (x, y) => root.elementFromPoint(x, y), addEventListener: () => addL(Dc), removeEventListener: () => remL(Dc), location: () => loc };
+    docP = new Proxy({}, { get(t, k) { if (typeof k === 'string' && DOV[k]) return DOV[k](); const v = Dc[k]; return typeof v === 'function' && typeof k === 'string' && /^[a-z]/.test(k) ? bind(Dc, v) : v; },
+      set(t, k, v) { Dc[k] = v; return true; }, has(t, k) { return k in Dc; } });
+    // styles ajoutés par la vue : html/body → conteneurs
+    const done = new WeakMap(), fix = el => { const tx = el.textContent; if (done.get(el) === tx) return; const w = rwCss(tx); done.set(el, w); if (w !== tx) el.textContent = w; };
+    z.mo = new MutationObserver(ms => ms.forEach(m => { if (m.type === 'characterData') { const p = m.target.parentNode; p && p.nodeName === 'STYLE' && fix(p); return; }
+      if (m.target.nodeName === 'STYLE') fix(m.target); m.addedNodes.forEach(n => { if (n.nodeName === 'STYLE') fix(n); else if (n.querySelectorAll) n.querySelectorAll('style').forEach(fix); }); }));
+    z.mo.observe(root, { childList: true, subtree: true, characterData: true });
+    // données Home Assistant → D (format de la carte energie-card de tazzdel)
+    const D = { live: true, pv: 0, grid: 0, ev: 0, evSoc: 0, lvl: [], p: [], tmp: [], wx: 'sunny', temp: null, tin: null, today: 0, tomorrow: 0 }, UN = [], X = { house: 0, chg: 0, dis: 0 };
+    const pump = () => { try { this._tazzData(D, UN, X); } catch (e) { fail(e); } };
+    pump(); z.pump = Wn.setInterval(pump, 1000);
+    try { T.RUN(docP, winP, winP, winP, sT, sI, cT, cI, rAF, cAF, loc, getHass, D, UN, () => X, toast, () => this._batSet(), Wn.console, { name: this._c.brand, sub: this._c.brand_sub, logo: this._c.brand_logo }); } catch (e) { fail(e); }
+  }
+
+  // réglages de chaque batterie (SOC mini / maxi) : ceux de l'éditeur, sinon trouvés par le nom (comme la page de tazzdel)
+  _batSet() {
+    if (this._bsT && Date.now() - this._bsT < 10000) return this._bsC; this._bsT = Date.now();
+    const h = this._h, S = (h && h.states) || {}, mk = id => { const s = S[id]; if (!s) return null; const a = s.attributes || {}; return { id, v: +s.state, lo: a.min != null ? +a.min : 0, hi: a.max != null ? +a.max : 100, st: a.step != null ? +a.step : 1 }; };
+    return this._bsC = (this._bInfo || []).map((u, i) => {
+      const o = { u, i, min: u.min ? mk(u.min) : null, max: u.max ? mk(u.max) : null, cand: [] };
+      const pre = (u.lvlE || '').replace(/^sensor\./, '').replace(/_(electric_level|soc|battery_level|niveau|level)$/, '');
+      if (pre && (!o.min || !o.max)) Object.keys(S).forEach(id => {
+        if (!id.startsWith('number.') || !id.includes(pre)) return; const un = (S[id].attributes || {}).unit_of_measurement; if (un && /^(w|kw|a|v|wh|kwh|°c|c)$/i.test(un)) return; const k = id.slice(7); o.cand.push(id);
+        if (!o.min && /min.?soc|soc.?min|minsoc|discharge.?limit|limite.?decharge|reserve|minimum/.test(k)) o.min = mk(id);
+        else if (!o.max && !/discharge|decharge|min/.test(k) && /soc.?set|socset|max.?soc|soc.?max|charge.?limit|limite.?charge|upper/.test(k)) o.max = mk(id);
+      });
+      return o;
+    });
+  }
+
+
+  // ── lecture des capteurs ──
+  _st(e) { return e && this._h && this._h.states[e]; }
+  _num(e) {
+    const s = this._st(e); if (!s) return null; const v = parseFloat(s.state); if (!isFinite(v)) return null;
+    const u = (s.attributes.unit_of_measurement || '').toLowerCase();
+    return u === 'kw' ? v * 1000 : u === 'mw' ? v * 1e6 : v;
+  }
+  _detect() {                  // détection automatique quand rien n'est renseigné
+    if (this._det) return this._det;
+    const S = this._h.states, ids = Object.keys(S), d = { bats: [] };
+    const pw = id => id.startsWith('sensor.') && /^(w|kw)$/i.test(S[id].attributes.unit_of_measurement || '');
+    const nm = id => (id + ' ' + (S[id].attributes.friendly_name || '')).toLowerCase();
+    const find = (re, bad) => ids.find(id => pw(id) && re.test(nm(id)) && !(bad && bad.test(nm(id))));
+    d.pv = find(/solaire|solar|pv_power|photovolt|production/, /prev|forecast|solcast|estim|jour|day|total|energy/);
+    d.grid = find(/r[ée]seau|grid|linky|compteur|import/, /export|injection|total|energy/);
+    d.weather = ids.find(id => id.startsWith('weather.'));
+    // Izypower / Isypower Titan : xxx_pile_average (%) + xxx_ac_input_and_output (W)
+    ids.filter(id => /_pile_average$/.test(id)).slice(0, 7).forEach((lv, i) => {
+      const p = lv.replace(/_pile_average$/, ''), pwr = ids.find(x => x.startsWith(p) && /ac_input_and_output|bat_in_out|_power$/.test(x) && pw(x));
+      d.bats.push({ name: (S[lv].attributes.friendly_name || 'Batterie ' + (i + 1)).replace(/\s*(pile )?average.*$/i, '').trim() || 'Batterie ' + (i + 1), level: lv, power: pwr });
+    });
+    // Zendure : electric_level + output/input pack power
+    if (!d.bats.length) ids.filter(id => /_electric_level$/.test(id)).slice(0, 7).forEach((lv, i) => {
+      const p = lv.replace(/_electric_level$/, '');
+      d.bats.push({ name: S[lv].attributes.friendly_name ? S[lv].attributes.friendly_name.replace(/\s*electric level.*$/i, '') : 'Batterie ' + (i + 1), level: lv, power_in: ids.find(x => x === p + '_output_pack_power'), power_out: ids.find(x => x === p + '_pack_input_power') });
+    });
+    return (this._det = d);
+  }
+  _ent(k) { const e = (this._c.entities || {})[k]; if (e) return e; if (k === 'pv' || k === 'grid') return this._detect()[k]; return null; }
+  _bats() { const b = (this._c.batteries || []).filter(x => x && (x.level || x.power || x.power_in || x.power_out)); return (b.length ? b : this._detect().bats).slice(0, 7); }
+  _relayout() { const n = Math.max(1, this._h ? this._bats().length : 2); if (n !== this._n) { this._n = n; this._lay = layout(n); this._segs(); } }
+  _segs() {
+    const S = Object.assign({}, SEG0), xs = this._lay.map(b => b.cx);
+    const tops = this._lay.map(b => b.base - 92 * b.sc), yb = Math.min(...tops) - 14;
+    S.trunk = [[590, 462], [590, yb]];
+    S.busL = [[590, yb], [Math.min(590, ...xs), yb]]; S.busR = [[590, yb], [Math.max(590, ...xs), yb]];
+    this._lay.forEach((b, i) => { S['br' + i] = [[b.cx, yb], [b.cx, b.base - 92 * b.sc + 2]]; });
+    this._P = {}; this._L = {}; this._S = S;
+    for (const k in S) {
+      const P = S[k], p = new Path2D(); p.moveTo(...P[0]); for (let i = 1; i < P.length - 1; i++) p.arcTo(...P[i], ...P[i + 1], 12); p.lineTo(...P[P.length - 1]);
+      let L = 0; const c = [0]; for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); c.push(L); }
+      this._P[k] = p; this._L[k] = c;
+    }
+  }
+  _at(k, u) { const P = this._S[k], c = this._L[k], d = u * c[c.length - 1]; let i = 1; while (i < c.length - 1 && c[i] < d) i++; const f = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f]; }
+
+  // météo → décor ; soleil → jour / coucher / nuit
+  _solcast() {
+    const c = this._c.solcast || {}, S = this._h.states, ids = Object.keys(S);
+    const kwh = id => /^(k?wh)$/i.test((S[id].attributes || {}).unit_of_measurement || '');
+    const f = (re, bad) => ids.find(id => id.startsWith('sensor.') && /solcast/.test(id) && kwh(id) && re.test(id) && !(bad && bad.test(id)));
+    return {
+      today: c.today || f(/forecast_today$|(prevision|previsions)(_pour)?_aujourd_?hui$/, /remaining|restant/),
+      tomorrow: c.tomorrow || f(/forecast_tomorrow$|(prevision|previsions)(_pour)?_demain$/, /day_\d|jour_\d/),
+      remaining: c.remaining || f(/remaining|restant/)
+    };
+  }
+}
+customElements.define('tazzdel-outdoor-card', TazzdelOutdoorCard);
+
+// ── éditeur visuel ──
+const SENSOR = { entity: { domain: 'sensor' } };
+const LBL = {
+  entities: 'Capteurs (vides = détection automatique)', pv: 'Production solaire (W)', grid: 'Réseau (W, positif = import)', home: 'Consommation maison (W)', ev: 'Recharge voiture (W)',
+  ev_soc: 'Batterie de la voiture (%)', ev_lock: 'Verrou de la voiture', house_temp: 'Température intérieure (vide = automatique)',
+  weather: 'Météo', solcast: 'Prévisions Solcast (vides = automatiques)', today: 'Prévision du jour (kWh)', tomorrow: 'Prévision de demain (kWh)',
+  name: 'Nom', level: 'Niveau (%)', power: 'Puissance (W, un seul capteur)', power_in: 'Puissance de charge (W)', power_out: 'Puissance de décharge (W)', temperature: 'Température',
+  min: 'Réglage SOC mini (number.*)', max: 'Réglage SOC maxi (number.*)', invert: 'Charge/décharge inversée',
+  brand: 'Marque affichée (vide = aucune)', brand_sub: 'Sous-titre (vide = aucun)', brand_logo: 'Ou une image de logo (ex. /local/logo.png)', marque: 'Marque',
+  has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
+};
+for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
+const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i, schema: [
+  { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'level', selector: SENSOR }] },
+  { type: 'grid', name: '', schema: [{ name: 'power', selector: SENSOR }, { name: 'temperature', selector: SENSOR }] },
+  { type: 'grid', name: '', schema: [{ name: 'power_in', selector: SENSOR }, { name: 'power_out', selector: SENSOR }] },
+  { type: 'grid', name: '', schema: [{ name: 'min', selector: { entity: { domain: 'number' } } }, { name: 'max', selector: { entity: { domain: 'number' } } }] },
+  { name: 'invert', selector: { boolean: {} } }] });
+const SCHEMA = [
+  { type: 'expandable', name: '', flatten: true, title: 'Marque et logos', icon: 'mdi:tag-text', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'brand', selector: { text: {} } }, { name: 'brand_sub', selector: { text: {} } }] }, { name: 'brand_logo', selector: { text: {} } }] },
+  { type: 'expandable', name: 'entities', title: 'Capteurs (vides = détection automatique)', icon: 'mdi:flash', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'pv', selector: SENSOR }, { name: 'grid', selector: SENSOR }, { name: 'home', selector: SENSOR }, { name: 'ev', selector: SENSOR },
+      { name: 'ev_soc', selector: SENSOR }, { name: 'ev_lock', selector: { entity: { domain: ['lock', 'binary_sensor'] } } }, { name: 'house_temp', selector: { entity: { domain: ['sensor', 'climate'] } } }] }] },
+  { name: 'weather', selector: { entity: { domain: 'weather' } } },
+  { type: 'expandable', name: 'solcast', title: 'Prévisions Solcast', icon: 'mdi:weather-sunny', schema: [{ type: 'grid', name: '', schema: [{ name: 'today', selector: SENSOR }, { name: 'tomorrow', selector: SENSOR }] }] },
+  { type: 'expandable', name: '', flatten: true, title: 'Batteries (4 maximum, vides = détection automatique)', icon: 'mdi:battery-charging', schema: [1, 2, 3, 4].map(bat) },
+  { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }
+];
+const clean = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k in o) if (o[k] !== '' && o[k] != null && o[k] !== false) r[k] = o[k]; return Object.keys(r).length ? r : null; };
+function toForm(c) {
+  const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.brand = c.brand == null ? 'ZENDURE' : c.brand; d.brand_sub = c.brand_sub == null ? 'SuperCharged' : c.brand_sub;
+  (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries; return d;
+}
+function fromForm(d, type) {
+  const c = { type }, bats = [];
+  Object.keys(d).forEach(k => {
+    if (k === 'type') return;
+    if (/^bat[1-4]$/.test(k)) { const b = clean(d[k]); if (b) bats[+k.slice(3) - 1] = b; return; }
+    if (k === 'has_car') { if (d[k] === false) c.has_car = false; return; }
+    if (k === 'brand' || k === 'brand_sub') { const v = (d[k] || '').trim(), def = k === 'brand' ? 'ZENDURE' : 'SuperCharged'; if (v !== def) c[k] = v; return; }
+    if (k === 'entities' || k === 'solcast') { const v = clean(d[k]); if (v) c[k] = v; return; }
+    if (d[k] !== '' && d[k] != null && d[k] !== false) c[k] = d[k];
+  });
+  if (bats.some(Boolean)) c.batteries = bats.filter(Boolean);
+  return c;
+}
+class TazzdelOutdoorCardEditor extends HTMLElement {
+  setConfig(c) { this._cfg = c; this._render(); }
+  set hass(h) { this._h = h; if (this._f) this._f.hass = h; else this._render(); }
+  _render() {
+    if (!this._h || !this._cfg) return;
+    if (!this._f) {
+      this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name;
+      this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
+      const n = document.createElement('div'); n.style.cssText = 'padding:4px 0 12px;font-size:13px;color:var(--secondary-text-color)';
+      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). Les réglages ci-dessous servent seulement à corriger.';
+      this.append(n, this._f);
+    }
+    this._f.hass = this._h; this._f.schema = SCHEMA; this._f.data = toForm(this._cfg);
+  }
+}
+customElements.define('tazzdel-outdoor-card-editor', TazzdelOutdoorCardEditor);
+window.customCards = window.customCards || [];
+window.customCards.push({ type: 'tazzdel-outdoor-card', name: 'Installation solaire extérieure (tazzdel)', description: 'La vue extérieure animée de tazzdel : panneaux, batteries Zendure, voiture, météo, prévisions.', preview: false });
+console.info('%c TAZZDEL-OUTDOOR-CARD %c ' + VERSION + ' ', 'background:#ff9a3d;color:#000;font-weight:700', 'background:#1a2436;color:#fff');
