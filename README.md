@@ -1,92 +1,68 @@
 # Tazzdel Outdoor Card
 
-La vue **« Installation solaire extérieur »** de tazzdel, en carte Home Assistant : panneaux solaires, batteries Zendure, voiture électrique, maison, pylône et météo, le tout animé avec vos vrais capteurs.
+La vue « Installation solaire extérieure » animée de **tazzdel**, en carte Lovelace pour Home Assistant : panneaux, batteries, voiture, météo, prévisions Solcast.
 
-![Vue de jour](images/jour.jpg)
-
-![Vue de nuit](images/nuit.jpg)
-
-## Ce qu'elle affiche
-
-- **Les flux en direct** : solaire, maison, batteries, réseau et voiture, avec les vraies valeurs de vos capteurs.
-- **La météo réelle et l'heure du jour** : soleil, nuages, pluie, orage, neige (avec bonhomme de neige), brouillard, nuit étoilée.
-- **Les batteries**, avec leur niveau et leur puissance ; les blocs sortent du sol quand ils travaillent.
-- **Les prévisions Solcast** d'aujourd'hui et de demain, la température de la maison, la batterie et le verrouillage de la voiture.
-- **Le bouton ☰ Menu** donne accès à tout le reste :
-  - **🤖 Carte Zendure** : une vue simple avec des robots animés.
-
-    ![Carte Zendure](images/zendure.jpg)
-  - **🔧 Calibrage intelligent des batteries** : charge une batterie à 100 % de temps en temps, les jours de beau soleil (désactivé par défaut ; mode « Test » pour voir sans rien envoyer).
-  - **📹 Caméras de surveillance**, **💡 Interrupteurs** (prises et lumières, deux appuis pour allumer ou éteindre), **🔑 Verrou de la voiture**.
-  - **Robots de recharge** (à chenilles, humanoïde, soucoupe), **manche à air**, **son des alertes**.
-  - Heure et météo forcées, **⏪ replay de la journée**, fêtes (Noël, Halloween, 14 juillet), **mode éco**, drone, arc-en-ciel, oiseaux, foudre…
-- **Plein écran** avec le bouton ⛶.
+Création : **tazzdel** · intégration en carte : **Biwaire**. Projet communautaire non officiel.
 
 ## Installation
 
-### Avec HACS
-
-1. HACS › menu ⋮ › **Dépôts personnalisés** › ajoutez l'adresse de ce dépôt, catégorie **Tableau de bord**.
-2. Installez **Tazzdel Outdoor Card**, puis rechargez la page (Ctrl + F5).
+### Avec HACS (dépôt personnalisé)
+1. HACS → ⋮ → **Dépôts personnalisés** → collez l'URL de ce dépôt, catégorie **Tableau de bord** (Lovelace).
+2. Installez **Tazzdel Outdoor Card**, puis rechargez le navigateur.
 
 ### À la main
+1. Copiez `dist/tazzdel-outdoor-card.js` dans `config/www/`.
+2. Paramètres → Tableaux de bord → ⋮ → **Ressources** → ajoutez `/local/tazzdel-outdoor-card.js` (type *Module JavaScript*).
+3. Rechargez le navigateur.
 
-1. Copiez `dist/tazzdel-outdoor-card.js` dans `/config/www/`.
-2. Paramètres › Tableaux de bord › ⋮ › **Ressources** › ajoutez `/local/tazzdel-outdoor-card.js` (type **Module JavaScript**).
+## Utilisation
 
-## Configuration
-
-Ajoutez une carte **« Installation solaire extérieure (tazzdel) »** : tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). L'éditeur visuel sert seulement à corriger si besoin.
+Ajoutez la carte **Installation solaire extérieure (tazzdel)** depuis le sélecteur de cartes. Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast) ; l'éditeur visuel sert à corriger ou personnaliser.
 
 ```yaml
 type: custom:tazzdel-outdoor-card
-entities:                     # facultatif
-  pv: sensor.solaire_puissance
-  grid: sensor.linky_puissance       # positif = import
-  home: sensor.maison_puissance
-  ev: sensor.borne_puissance
-  ev_soc: sensor.voiture_batterie
-  ev_lock: lock.voiture
-  house_temp: sensor.temperature_salon
-weather: weather.maison
-solcast:
-  today: sensor.solcast_pv_forecast_forecast_today
-  tomorrow: sensor.solcast_pv_forecast_forecast_tomorrow
-batteries:                    # 4 maximum
-  - name: SF2400
-    level: sensor.sf2400_electric_level
-    power_in: sensor.sf2400_pack_input_power
-    power_out: sensor.sf2400_output_pack_power
-    max: number.sf2400_soc_set        # utilisé par le calibrage
-has_car: true
-invert_grid: false
-invert_bat: false
 ```
 
-### Marque et logos
+## Réglages (tous disponibles dans l'éditeur visuel)
 
-Rubrique **Marque et logos** de l'éditeur : les logos peints dans les photos (conteneurs, enseigne, réservoir, panneau de la vue Zendure) sont effacés et réécrits avec **votre marque** :
+| Clé | Rubrique de l'éditeur | Description | Défaut |
+|---|---|---|---|
+| `photos` | Photos | `izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque | `izypower` |
+| `brand` | Marque et logos | Mode `neutre` : marque écrite sur la photo (vide = aucune) | — |
+| `brand_sub` | Marque et logos | Mode `neutre` : sous-titre (vide = aucun) | — |
+| `brand_logo` | Marque et logos | Image de logo à la place du texte (ex. `/local/logo.png`) | — |
+| `brand_color` | Marque et logos | Couleur de la marque (`[r, g, b]` ou `"#ff9a3d"`) | blanc |
+| `brand_sub_color` | Marque et logos | Couleur du sous-titre | `#3df0c4` |
+| `entities.pv` / `grid` / `home` / `ev` | Capteurs | Puissances en W ou kW | auto |
+| `entities.ev_soc` / `ev_lock` / `house_temp` | Capteurs | Voiture et température intérieure | auto |
+| `weather` | Météo | Entité `weather.*` | auto |
+| `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs kWh | auto |
+| `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in`/`power_out`, `temperature`, `min`, `max`, `invert` | auto |
+| `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
+| `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
+| `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / batteries | `false` |
+
+Exemple complet :
 
 ```yaml
-brand: IZYPOWER          # texte des logos (vide = aucun logo)
-brand_sub: Titan         # sous-titre (vide = aucun)
-brand_logo: /local/logo.png   # ou une image à la place du texte
+type: custom:tazzdel-outdoor-card
+photos: neutre
+brand: EcoFlow
+brand_sub: ""
+brand_color: [255, 154, 61]
+fullscreen_button: false
+entities:
+  pv: sensor.production_solaire
+  grid: sensor.linky_puissance
+batteries:
+  - name: Garage
+    level: sensor.batterie_garage_soc
+    power: sensor.batterie_garage_puissance
 ```
 
-Par défaut : ZENDURE / SuperCharged, comme l'original. Les noms « Carte Zendure » du menu suivent la marque choisie.
+## Développement
 
-Les réglages faits dans la carte (style, heure forcée, robots, calibrage…) sont gardés sur chaque appareil.
+`dist/tazzdel-outdoor-card.js` est le fichier à publier (une seule carte, sans dépendance).
+`src/tazzdel-outdoor-card.js` contient la carte et son éditeur, `src/brand.js` le texte de marque du mode `neutre`, `src/photos/<marque>/` les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` crépuscule, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`. `tools/build.mjs` assemble le tout avec la vue de tazzdel (`src/tazzdel/view.js` et `view.css`, à ajouter au dépôt pour pouvoir reconstruire) : `npm run build`.
 
-## Crédits
-
-- Vue, animations et idées : **tazzdel**.
-- Intégration en carte Home Assistant : **Biwaire**.
-- Projet communautaire non officiel, sans lien avec Zendure ni Izypower.
-
-Pour mettre la vue à jour depuis une nouvelle version du tableau de bord de tazzdel :
-
-```bash
-node tools/extract.mjs energy-dashboard-v3_x.html
-python3 tools/debrand.py      # efface les logos des photos
-node tools/build.mjs
-```
+Pour publier une version : changez `version` dans `package.json`, reconstruisez, puis créez une *release* GitHub avec un tag `v1.3.0` (HACS s'en sert pour les mises à jour).

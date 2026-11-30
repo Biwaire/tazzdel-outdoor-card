@@ -1,15 +1,17 @@
 /* ===== marque réglable : réécrit la marque choisie aux endroits effacés des photos (tools/debrand.py) ===== */
 (function () {
-  var B = BRAND || {}, NAME = String(B.name == null ? 'ZENDURE' : B.name).trim(), SUB = String(B.sub == null ? 'SuperCharged' : B.sub).trim(), LOGO = String(B.logo || '').trim();
+  if (BRAND && BRAND.photos && BRAND.photos !== 'neutre') return;   // photos d'origine : marque déjà peinte
+  var B = BRAND || {}, NAME = String(B.name || '').trim(), SUB = String(B.sub || '').trim(), LOGO = String(B.logo || '').trim(),
+    COL = String(B.color || '').trim() || '#ffffff', SCOL = String(B.sub_color || '').trim() || '#3df0c4';
   if (!NAME && !LOGO) return;
   var NS = 'http://www.w3.org/2000/svg', esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   // [x centre, y ligne de base, largeur, hauteur de police, style, sous-titre ?]  (coordonnées de la photo 1672 × 941)
   var SCENE = [[693, 547, 70, 19, 'd', 1], [1017, 551, 56, 16, 'd', 1], [1134, 553, 46, 14, 'd', 1]];
   var ZEN = [[778, 85, 290, 72, 'g', 0], [775, 118, 185, 30, 'gs', 0], [1295, 238, 118, 26, 'g', 0], [230, 893, 150, 32, 'g', 0], [230, 915, 112, 18, 'gs', 0]];
   function txt(s, x, y, w, fs, st) {
-    var fill = st === 'd' ? '#2b2f35' : st === 'gs' ? '#3df0c4' : '#ffffff', fx = st === 'd' ? '' : ' filter="url(#brG)"', bl = st === 'd' ? ' style="mix-blend-mode:multiply"' : '';
+    var fill = st === 'd' ? '#2b2f35' : st === 'gs' ? SCOL : COL, fx = st === 'd' ? '' : ' filter="url(#brG)"', bl = st === 'd' ? ' style="mix-blend-mode:multiply"' : '';
     var tl = Math.min(w, s.length * fs * .72);
-    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Inter,Arial,system-ui" font-weight="' + (st === 'gs' ? 600 : 800) + '" font-size="' + fs + '" fill="' + fill + '" textLength="' + tl + '" lengthAdjust="spacingAndGlyphs"' + fx + bl + '>' + esc(s) + '</text>';
+    return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-family="Inter,Arial,system-ui" font-weight="' + (st === 'gs' ? 600 : 800) + '" font-size="' + fs + '" fill="' + esc(fill) + '" textLength="' + tl + '" lengthAdjust="spacingAndGlyphs"' + fx + bl + '>' + esc(s) + '</text>';
   }
   function layer(list) {
     var h = '<svg xmlns="' + NS + '" viewBox="0 0 1672 941" width="1672" height="941" style="position:absolute;left:0;top:0;width:1672px;height:941px;pointer-events:none;overflow:visible">'

@@ -25,13 +25,25 @@ function houseTemp(st) {
 }
 
 
+// jeux de photos : 'izypower' = photos d'origine (marque peinte), 'neutre' = photos sans marque + texte réglable
+// (un nouveau jeu = un dossier src/photos/<nom>/ et une ligne dans PHOTO_SETS)
+const PHOTO_SETS = {
+  izypower: { label: 'IZYPOWER (photos d\'origine)', name: 'IZYPOWER', sub: 'SuperCharged' },
+  zendure: { label: 'ZENDURE (photos d\'origine)', name: 'ZENDURE', sub: 'SuperCharged' }
+};
+const photoMode = c => { const m = c && c.photos; if (m === 'neutre' || PHOTO_SETS[m]) return m; return c && (c.brand != null || c.brand_logo) ? 'neutre' : 'izypower'; };
+// couleur de l'éditeur ([r, g, b]) ou texte CSS (#ff9a3d, red…) → couleur CSS
+const rgbCss = v => Array.isArray(v) && v.length === 3 ? 'rgb(' + v.map(n => Math.max(0, Math.min(255, +n || 0))).join(',') + ')' : (typeof v === 'string' && v.trim() ? v.trim() : '');
+
+
 class TazzdelOutdoorCard extends HTMLElement {
   static getConfigElement() { return document.createElement('tazzdel-outdoor-card-editor'); }
   static getStubConfig() { return {}; }
   setConfig(c) {
     if (!c) throw new Error('configuration manquante');
-    const k = o => JSON.stringify([o && o.brand, o && o.brand_sub, o && o.brand_logo]), re = this._built && this._c && k(this._c) !== k(c);
-    this._c = Object.assign({ has_car: true }, c); this._det = null;
+    const k = o => JSON.stringify([o && o.brand, o && o.brand_sub, o && o.brand_logo, o && o.brand_color, o && o.brand_sub_color, photoMode(o)]), re = this._built && this._c && k(this._c) !== k(c);
+    this._c = Object.assign({ has_car: true, fullscreen_button: true }, c); this._det = null;
+    const fsb = this.shadowRoot && this.shadowRoot.getElementById('tzfs'); if (fsb) fsb.style.display = this._c.fullscreen_button === false ? 'none' : '';
     if (re) { this._teardown(); if (this._h && this.isConnected) this._build(); }   // marque changée : on reconstruit la vue
   }
   set hass(h) { this._h = h; if (!this._built && this.isConnected) this._build(); }
@@ -70,6 +82,7 @@ class TazzdelOutdoorCard extends HTMLElement {
     </style><ha-card class="tz"><div class="tzw"><div class="tzhtml"><div class="tzbody lum sol"><div id="stage"><div id="lum"></div><div id="bnDock"></div></div></div></div>
       <div class="tzmsg" id="tzmsg">Chargement de la vue extérieure…</div></div><div class="fsb" id="tzfs" title="Plein écran">⛶</div></ha-card>`;
     const card = this._card = r.querySelector('ha-card'), box = r.querySelector('.tzw'), stage = r.getElementById('stage');
+    r.getElementById('tzfs').style.display = this._c.fullscreen_button === false ? 'none' : '';
     const fit = () => { const w = box.clientWidth; if (w) stage.style.setProperty('--s', (w / 1672).toFixed(5)); };
     const z = this._tz = { dead: false, timers: new Set(), intervals: new Set(), rafs: new Set(), listeners: [], own: Object.create(null) };
     z.ro = new ResizeObserver(fit); z.ro.observe(box); fit();
@@ -82,6 +95,11 @@ class TazzdelOutdoorCard extends HTMLElement {
       setTimeout(fit, 120);
     };
     setTimeout(() => { if (z.dead) return; const m = r.getElementById('tzmsg'); m && m.remove(); this._runTazz(TAZZ, r, z); }, 0);
+  }
+  _brand() {
+    const c = this._c, m = photoMode(c), P = PHOTO_SETS[m];
+    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub };
+    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color) };
   }
   _tazzData(D, UN, X) {
     const h = this._h; if (!h) return; const S = h.states, c = this._c;
@@ -148,7 +166,7 @@ class TazzdelOutdoorCard extends HTMLElement {
     const D = { live: true, pv: 0, grid: 0, ev: 0, evSoc: 0, lvl: [], p: [], tmp: [], wx: 'sunny', temp: null, tin: null, today: 0, tomorrow: 0 }, UN = [], X = { house: 0, chg: 0, dis: 0 };
     const pump = () => { try { this._tazzData(D, UN, X); } catch (e) { fail(e); } };
     pump(); z.pump = Wn.setInterval(pump, 1000);
-    try { T.RUN(docP, winP, winP, winP, sT, sI, cT, cI, rAF, cAF, loc, getHass, D, UN, () => X, toast, () => this._batSet(), Wn.console, { name: this._c.brand, sub: this._c.brand_sub, logo: this._c.brand_logo }); } catch (e) { fail(e); }
+    try { T.RUN(docP, winP, winP, winP, sT, sI, cT, cI, rAF, cAF, loc, getHass, D, UN, () => X, toast, () => this._batSet(), Wn.console, this._brand()); } catch (e) { fail(e); }
   }
 
   // réglages de chaque batterie (SOC mini / maxi) : ceux de l'éditeur, sinon trouvés par le nom (comme la page de tazzdel)
@@ -198,21 +216,6 @@ class TazzdelOutdoorCard extends HTMLElement {
   }
   _ent(k) { const e = (this._c.entities || {})[k]; if (e) return e; if (k === 'pv' || k === 'grid') return this._detect()[k]; return null; }
   _bats() { const b = (this._c.batteries || []).filter(x => x && (x.level || x.power || x.power_in || x.power_out)); return (b.length ? b : this._detect().bats).slice(0, 7); }
-  _relayout() { const n = Math.max(1, this._h ? this._bats().length : 2); if (n !== this._n) { this._n = n; this._lay = layout(n); this._segs(); } }
-  _segs() {
-    const S = Object.assign({}, SEG0), xs = this._lay.map(b => b.cx);
-    const tops = this._lay.map(b => b.base - 92 * b.sc), yb = Math.min(...tops) - 14;
-    S.trunk = [[590, 462], [590, yb]];
-    S.busL = [[590, yb], [Math.min(590, ...xs), yb]]; S.busR = [[590, yb], [Math.max(590, ...xs), yb]];
-    this._lay.forEach((b, i) => { S['br' + i] = [[b.cx, yb], [b.cx, b.base - 92 * b.sc + 2]]; });
-    this._P = {}; this._L = {}; this._S = S;
-    for (const k in S) {
-      const P = S[k], p = new Path2D(); p.moveTo(...P[0]); for (let i = 1; i < P.length - 1; i++) p.arcTo(...P[i], ...P[i + 1], 12); p.lineTo(...P[P.length - 1]);
-      let L = 0; const c = [0]; for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); c.push(L); }
-      this._P[k] = p; this._L[k] = c;
-    }
-  }
-  _at(k, u) { const P = this._S[k], c = this._L[k], d = u * c[c.length - 1]; let i = 1; while (i < c.length - 1 && c[i] < d) i++; const f = (d - c[i - 1]) / ((c[i] - c[i - 1]) || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f]; }
 
   // météo → décor ; soleil → jour / coucher / nuit
   _solcast() {
@@ -236,7 +239,8 @@ const LBL = {
   weather: 'Météo', solcast: 'Prévisions Solcast (vides = automatiques)', today: 'Prévision du jour (kWh)', tomorrow: 'Prévision de demain (kWh)',
   name: 'Nom', level: 'Niveau (%)', power: 'Puissance (W, un seul capteur)', power_in: 'Puissance de charge (W)', power_out: 'Puissance de décharge (W)', temperature: 'Température',
   min: 'Réglage SOC mini (number.*)', max: 'Réglage SOC maxi (number.*)', invert: 'Charge/décharge inversée',
-  brand: 'Marque affichée (vide = aucune)', brand_sub: 'Sous-titre (vide = aucun)', brand_logo: 'Ou une image de logo (ex. /local/logo.png)', marque: 'Marque',
+  photos: 'Photos', brand: 'Marque écrite sur la photo (vide = aucune)', brand_sub: 'Sous-titre (vide = aucun)', brand_logo: 'Ou une image de logo (ex. /local/logo.png)', brand_color: 'Couleur de la marque', brand_sub_color: 'Couleur du sous-titre', marque: 'Marque',
+  fullscreen_button: 'Bouton plein écran',
   has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
 };
 for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
@@ -247,19 +251,22 @@ const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i,
   { type: 'grid', name: '', schema: [{ name: 'min', selector: { entity: { domain: 'number' } } }, { name: 'max', selector: { entity: { domain: 'number' } } }] },
   { name: 'invert', selector: { boolean: {} } }] });
 const SCHEMA = [
-  { type: 'expandable', name: '', flatten: true, title: 'Marque et logos', icon: 'mdi:tag-text', schema: [
-    { type: 'grid', name: '', schema: [{ name: 'brand', selector: { text: {} } }, { name: 'brand_sub', selector: { text: {} } }] }, { name: 'brand_logo', selector: { text: {} } }] },
+  { name: 'photos', selector: { select: { mode: 'dropdown', options: [...Object.keys(PHOTO_SETS).map(k => ({ value: k, label: PHOTO_SETS[k].label })), { value: 'neutre', label: 'Sans marque (photos neutres, texte réglable ci-dessous)' }] } } },
+  { type: 'expandable', name: '', flatten: true, title: 'Marque et logos (mode « Sans marque »)', icon: 'mdi:tag-text', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'brand', selector: { text: {} } }, { name: 'brand_sub', selector: { text: {} } }] }, { name: 'brand_logo', selector: { text: {} } },
+    { type: 'grid', name: '', schema: [{ name: 'brand_color', selector: { color_rgb: {} } }, { name: 'brand_sub_color', selector: { color_rgb: {} } }] }] },
   { type: 'expandable', name: 'entities', title: 'Capteurs (vides = détection automatique)', icon: 'mdi:flash', schema: [
     { type: 'grid', name: '', schema: [{ name: 'pv', selector: SENSOR }, { name: 'grid', selector: SENSOR }, { name: 'home', selector: SENSOR }, { name: 'ev', selector: SENSOR },
       { name: 'ev_soc', selector: SENSOR }, { name: 'ev_lock', selector: { entity: { domain: ['lock', 'binary_sensor'] } } }, { name: 'house_temp', selector: { entity: { domain: ['sensor', 'climate'] } } }] }] },
   { name: 'weather', selector: { entity: { domain: 'weather' } } },
   { type: 'expandable', name: 'solcast', title: 'Prévisions Solcast', icon: 'mdi:weather-sunny', schema: [{ type: 'grid', name: '', schema: [{ name: 'today', selector: SENSOR }, { name: 'tomorrow', selector: SENSOR }] }] },
   { type: 'expandable', name: '', flatten: true, title: 'Batteries (4 maximum, vides = détection automatique)', icon: 'mdi:battery-charging', schema: [1, 2, 3, 4].map(bat) },
-  { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }
+  { type: 'expandable', name: '', flatten: true, title: 'Affichage et options', icon: 'mdi:tune', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'fullscreen_button', selector: { boolean: {} } }, { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }] }
 ];
 const clean = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k in o) if (o[k] !== '' && o[k] != null && o[k] !== false) r[k] = o[k]; return Object.keys(r).length ? r : null; };
 function toForm(c) {
-  const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.brand = c.brand == null ? 'ZENDURE' : c.brand; d.brand_sub = c.brand_sub == null ? 'SuperCharged' : c.brand_sub;
+  const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.fullscreen_button = c.fullscreen_button !== false; d.photos = photoMode(c); d.brand = c.brand || ''; d.brand_sub = c.brand_sub || '';
   (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries; return d;
 }
 function fromForm(d, type) {
@@ -267,8 +274,9 @@ function fromForm(d, type) {
   Object.keys(d).forEach(k => {
     if (k === 'type') return;
     if (/^bat[1-4]$/.test(k)) { const b = clean(d[k]); if (b) bats[+k.slice(3) - 1] = b; return; }
-    if (k === 'has_car') { if (d[k] === false) c.has_car = false; return; }
-    if (k === 'brand' || k === 'brand_sub') { const v = (d[k] || '').trim(), def = k === 'brand' ? 'ZENDURE' : 'SuperCharged'; if (v !== def) c[k] = v; return; }
+    if (k === 'has_car' || k === 'fullscreen_button') { if (d[k] === false) c[k] = false; return; }
+    if (k === 'brand_color' || k === 'brand_sub_color') { if (Array.isArray(d[k]) ? d[k].length === 3 : d[k]) c[k] = d[k]; return; }
+    if (k === 'brand' || k === 'brand_sub') { const v = (d[k] || '').trim(); if (v) c[k] = v; return; }
     if (k === 'entities' || k === 'solcast') { const v = clean(d[k]); if (v) c[k] = v; return; }
     if (d[k] !== '' && d[k] != null && d[k] !== false) c[k] = d[k];
   });
@@ -284,7 +292,7 @@ class TazzdelOutdoorCardEditor extends HTMLElement {
       this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name;
       this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
       const n = document.createElement('div'); n.style.cssText = 'padding:4px 0 12px;font-size:13px;color:var(--secondary-text-color)';
-      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). Les réglages ci-dessous servent seulement à corriger.';
+      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : IZYPOWER d\'origine, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
       this.append(n, this._f);
     }
     this._f.hass = this._h; this._f.schema = SCHEMA; this._f.data = toForm(this._cfg);
@@ -292,5 +300,5 @@ class TazzdelOutdoorCardEditor extends HTMLElement {
 }
 customElements.define('tazzdel-outdoor-card-editor', TazzdelOutdoorCardEditor);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: 'tazzdel-outdoor-card', name: 'Installation solaire extérieure (tazzdel)', description: 'La vue extérieure animée de tazzdel : panneaux, batteries Zendure, voiture, météo, prévisions.', preview: false });
+window.customCards.push({ type: 'tazzdel-outdoor-card', name: 'Installation solaire extérieure (tazzdel)', description: 'La vue extérieure animée de tazzdel : panneaux, batteries (marque réglable), voiture, météo, prévisions.', preview: false });
 console.info('%c TAZZDEL-OUTDOOR-CARD %c ' + VERSION + ' ', 'background:#ff9a3d;color:#000;font-weight:700', 'background:#1a2436;color:#fff');
