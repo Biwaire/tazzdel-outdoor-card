@@ -20,6 +20,12 @@ patch("mk('solB18',", "false&&mk('solB18',", 'sans cerveau IA', true);
 patch("mk('solB14',", "false&&mk('solB14',", 'sans robot Watt (1)', true);
 patch("mk('solB15',", "false&&mk('solB15',", 'sans robot Watt (2)', true);
 for (const n of [30, 31, 32, 33]) patch("mk('solB" + n + "',", "false&&mk('solB" + n + "',", 'sans apparences de Watt (' + n + ')', true);
+// brouillard : voile qui monte en douceur (l'original commençait net à y = 380, d'où une ligne visible)
+patch("if(ST.fog){var fg=fx.createLinearGradient(0,380,0,941);fg.addColorStop(0,'rgba(215,225,235,'+.35*(1-d*.6)+')');fg.addColorStop(1,'rgba(215,225,235,'+.5*(1-d*.6)+')');fx.fillStyle=fg;fx.fillRect(0,380,1672,561)}",
+  "if(ST.fog){var fg=fx.createLinearGradient(0,120,0,941);fg.addColorStop(0,'rgba(215,225,235,0)');fg.addColorStop(.4,'rgba(215,225,235,'+.22*(1-d*.6)+')');fg.addColorStop(1,'rgba(215,225,235,'+.4*(1-d*.6)+')');fx.fillStyle=fg;fx.fillRect(0,120,1672,821)}", 'brouillard sans ligne', true);
+// brouillard : nuages clairs et légers au lieu de gros nuages gris foncé
+patch("var gcol=lerp(255,95,oc)*(1-d*.82)", "var gcol=lerp(255,ST.fog?212:95,oc)*(1-d*.82)", 'brouillard : nuages clairs', true);
+patch("drawCloud(c,col,c.a*(oc>.5?.92:.75))", "drawCloud(c,col,c.a*(ST.fog?.5:oc>.5?.92:.75))", 'brouillard : nuages légers', true);
 // marque réglable dans les textes dessinés par la carte
 patch(">ZENDURE</text>", ">'+__BRI+'</text>", 'marque : icône batterie');
 patch("fx.fillText('ZENDURE',cx,top+27)", "fx.fillText(__BRI,cx,top+27,86)", 'marque : blocs');
@@ -29,7 +35,7 @@ patch("b.textContent='🤖 Zendure'", "b.textContent='🤖 '+__BRL", 'marque : b
 if (!fs.existsSync(new URL('src/tazzdel/DEBRANDED', root))) console.warn('Attention : photos non nettoyées (lancez python3 tools/debrand.py)');
 if (fails.length) { console.error('Vue tazzdel, retouches impossibles :\n' + fails.join('\n')); process.exit(1); }
 
-const rw = c => c.replace(/(^|[\s,>+~(}{\/])(html|body)(?=[\s.#:\[,{>+~)])/g, (_, p, t) => p + (t === 'html' ? '.zh' : '.zb'));
+const rw = c => c.replace(/(^|[\s,>+~(}{\/])(html|body)(?=[\s.#:\[,{>+~)])/g, (_, p, t) => p + (t === 'html' ? '.tzhtml' : '.tzbody'));
 const view = 'const TAZZ = {\nCSS: ' + JSON.stringify(rw(css)) + ',\n' +
   'RUN: function (document, window, self, globalThis, setTimeout, setInterval, clearTimeout, clearInterval, requestAnimationFrame, cancelAnimationFrame, location, getHass, D, UN, derived, toast, batSetInfo, console, BRAND) {\n' +
   "var __BRN=String((BRAND||{}).name==null?'ZENDURE':(BRAND||{}).name).trim(),__BRI=__BRN.toUpperCase(),__BRL=__BRN?__BRN.charAt(0).toUpperCase()+__BRN.slice(1).toLowerCase():'Batteries';\n" +
