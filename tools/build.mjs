@@ -32,6 +32,11 @@ patch("fx.fillText('ZENDURE',cx,top+27)", "fx.fillText(__BRI,cx,top+27,86)", 'ma
 patch("Carte Zendure (vue simple", "Carte '+__BRL+' (vue simple", 'marque : menu', true);
 patch("🤖 Zendure · vue simple", "🤖 '+__BRL+' · vue simple", 'marque : titre', true);
 patch("b.textContent='🤖 Zendure'", "b.textContent='🤖 '+__BRL", 'marque : bouton');
+// photos de la marque choisie (BRAND.ph, voir src/photos/) à la place des photos nettoyées
+patch("var BG='data", "var __PH=(BRAND||{}).ph||{},BG=__PH.BG||'data", 'photos : jour');
+patch(",BGN='data", ",BGN=__PH.BGN||'data", 'photos : nuit');
+patch(",BGN2='data", ",BGN2=__PH.BGN2||'data", 'photos : crépuscule');
+patch('var IMGS=["', 'var IMGS=[((BRAND||{}).ph||{}).ZEN||"', 'photos : vue robots');
 if (!fs.existsSync(new URL('src/tazzdel/DEBRANDED', root))) console.warn('Attention : photos non nettoyées (lancez python3 tools/debrand.py)');
 if (fails.length) { console.error('Vue tazzdel, retouches impossibles :\n' + fails.join('\n')); process.exit(1); }
 
@@ -47,8 +52,12 @@ const view = 'const TAZZ = {\nCSS: ' + JSON.stringify(rw(css)) + ',\n' +
   // verrou de la voiture : détection par défaut (carLkJs la remplace par la sienne) ; D.evLock mis à jour si l'éditeur n'en fixe pas
   "var carLock=function(st){try{var L=Object.keys(st).filter(function(i){return i.indexOf('lock.')===0&&/voiture|car|auto|ev|megane|tesla|zoe|twingo|model/i.test(i+' '+((st[i].attributes||{}).friendly_name||''))});if(!L.length)return null;var un=L.some(function(i){return /unlocked|open|unlocking/.test(st[i].state)});return un?'unlocked':'locked'}catch(e){return null}};\n" +
   "setInterval(function(){try{if(!D.lockCfg){var h=getHass();if(h)D.evLock=carLock(h.states)}}catch(e){}},2000);\n" +
-  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n}\n};\n';
-card = card.replace('/*@@VIEW@@*/', () => view).replace(/@@VERSION@@/g, 'v' + pkg.version);
+  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n}\n};';
+// photos d'origine de chaque marque (src/photos/<nom>/bg, bgn, bgn2, zen .jpg), embarquées dans la carte
+const phDir = new URL('src/photos/', root), PH_FILES = [['BG', 'bg'], ['BGN', 'bgn'], ['BGN2', 'bgn2'], ['ZEN', 'zen']];
+const phSets = fs.existsSync(phDir) ? fs.readdirSync(phDir).filter(n => fs.statSync(new URL(n + '/', phDir)).isDirectory()).sort() : [];
+const ph = phSets.length ? "// photos d'origine de chaque marque (src/photos/<nom>/bg, bgn, bgn2, zen .jpg)\nconst TZ_PH = {" + phSets.map(n => JSON.stringify(n) + ': {' + PH_FILES.filter(([, f]) => fs.existsSync(new URL(n + '/' + f + '.jpg', phDir))).map(([k, f]) => JSON.stringify(k) + ': ' + JSON.stringify('data:image/jpeg;base64,' + fs.readFileSync(new URL(n + '/' + f + '.jpg', phDir)).toString('base64'))).join(', ') + '}').join(', ') + '};\n\n' : '';
+card = card.replace('/*@@VIEW@@*/', () => ph + view).replace(/@@VERSION@@/g, 'v' + pkg.version);
 fs.mkdirSync(new URL('dist/', root), { recursive: true });
 fs.writeFileSync(new URL('dist/tazzdel-outdoor-card.js', root), card);
 console.log('OK : dist/tazzdel-outdoor-card.js (' + Math.round(card.length / 1024) + ' Ko)');
