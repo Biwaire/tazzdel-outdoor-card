@@ -4,6 +4,12 @@ La vue « Installation solaire extérieure » animée de **tazzdel**, en carte L
 
 Création : **tazzdel** · intégration en carte : **Biwaire**. Projet communautaire non officiel.
 
+![Vue de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/jour.jpg)
+
+![Vue de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/nuit.jpg)
+
+![Carte Zendure (menu ☰)](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/zendure.jpg)
+
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
