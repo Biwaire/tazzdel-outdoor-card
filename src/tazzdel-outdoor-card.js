@@ -5,7 +5,7 @@ const VERSION = '@@VERSION@@';
 /*@@VIEW@@*/
 
 // feuilles de style ajoutées par la vue : html/body → conteneurs de la carte
-const rwCss = css => css.replace(/(^|[\s,>+~(}{\/])(html|body)(?=[\s.#:\[,{>+~)])/g, (_, p, t) => p + (t === 'html' ? '.zh' : '.zb'));
+const rwCss = css => css.replace(/(^|[\s,>+~(}{\/])(html|body)(?=[\s.#:\[,{>+~)])/g, (_, p, t) => p + (t === 'html' ? '.tzhtml' : '.tzbody'));
 const TZ_SCOPED = new Set(['click', 'dblclick', 'contextmenu', 'mousedown', 'mouseup', 'mousemove', 'pointerdown', 'pointerup', 'pointermove', 'pointercancel',
   'touchstart', 'touchend', 'touchmove', 'touchcancel', 'keydown', 'keyup', 'wheel', 'input', 'change']);
 // température intérieure (thermostat, salon…) et verrou de la voiture : même détection que tazzdel
@@ -57,7 +57,7 @@ class TazzdelOutdoorCard extends HTMLElement {
       :host{display:block}
       ha-card.tz{overflow:hidden;background:#03070c;border-radius:var(--ha-card-border-radius,12px);position:relative}
       .tzw{position:relative;width:100%;aspect-ratio:1672/941;overflow:hidden;margin:0 auto}
-      .zh,.zb{position:absolute;inset:0;margin:0;font-family:Inter,Roboto,system-ui,sans-serif;color:#eaf6ff;line-height:normal;letter-spacing:normal}
+      .tzhtml,.tzbody{position:absolute;inset:0;margin:0;font-family:Inter,Roboto,system-ui,sans-serif;color:#eaf6ff;line-height:normal;letter-spacing:normal}
       #stage{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;transform:scale(var(--s,.5));overflow:hidden}
       #lum{position:absolute;left:0;top:0;width:1672px;height:941px;display:block}
       #bnDock{display:none!important}
@@ -67,7 +67,7 @@ class TazzdelOutdoorCard extends HTMLElement {
       .fsb{position:absolute;right:10px;bottom:10px;z-index:99998;width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(4,10,18,.66);border:1px solid rgba(127,212,255,.5);color:#cfeaff;font-size:18px}
       ha-card.tz.fs,ha-card.tz:fullscreen{position:fixed;inset:0;z-index:9999;width:100vw;height:100vh;border-radius:0;background:#000;display:flex;align-items:center;justify-content:center}
       ha-card.tz.fs .tzw,ha-card.tz:fullscreen .tzw{width:min(100vw,calc(100vh * 1672 / 941))}
-    </style><ha-card class="tz"><div class="tzw"><div class="zh"><div class="zb lum sol"><div id="stage"><div id="lum"></div><div id="bnDock"></div></div></div></div>
+    </style><ha-card class="tz"><div class="tzw"><div class="tzhtml"><div class="tzbody lum sol"><div id="stage"><div id="lum"></div><div id="bnDock"></div></div></div></div>
       <div class="tzmsg" id="tzmsg">Chargement de la vue extérieure…</div></div><div class="fsb" id="tzfs" title="Plein écran">⛶</div></ha-card>`;
     const card = this._card = r.querySelector('ha-card'), box = r.querySelector('.tzw'), stage = r.getElementById('stage');
     const fit = () => { const w = box.clientWidth; if (w) stage.style.setProperty('--s', (w / 1672).toFixed(5)); };
@@ -109,7 +109,7 @@ class TazzdelOutdoorCard extends HTMLElement {
   }
   _runTazz(T, root, z) {
     const card = this, Wn = window, Dc = document;
-    const zh = root.querySelector('.zh'), zb = root.querySelector('.zb');
+    const zh = root.querySelector('.tzhtml'), zb = root.querySelector('.tzbody');
     const head = Dc.createElement('div'); head.className = 'zhead'; root.insertBefore(head, root.firstChild);
     const base = Dc.createElement('style'); base.textContent = T.CSS; head.appendChild(base);
     const fail = e => console.error('[solar-outdoor-card · tazzdel]', e);

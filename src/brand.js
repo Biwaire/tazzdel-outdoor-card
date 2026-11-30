@@ -5,7 +5,7 @@
   var NS = 'http://www.w3.org/2000/svg', esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   // [x centre, y ligne de base, largeur, hauteur de police, style, sous-titre ?]  (coordonnées de la photo 1672 × 941)
   var SCENE = [[693, 547, 70, 19, 'd', 1], [1017, 551, 56, 16, 'd', 1], [1134, 553, 46, 14, 'd', 1]];
-  var ZEN = [[778, 85, 290, 72, 'g', 0], [775, 118, 185, 30, 'gs', 0], [1295, 238, 118, 26, 'g', 0], [600, 566, 106, 25, 'd', 1], [805, 566, 92, 23, 'd', 1], [975, 566, 78, 21, 'd', 1], [1102, 566, 64, 19, 'd', 1], [230, 893, 150, 32, 'g', 0], [230, 915, 112, 18, 'gs', 0]];
+  var ZEN = [[778, 85, 290, 72, 'g', 0], [775, 118, 185, 30, 'gs', 0], [1295, 238, 118, 26, 'g', 0], [230, 893, 150, 32, 'g', 0], [230, 915, 112, 18, 'gs', 0]];
   function txt(s, x, y, w, fs, st) {
     var fill = st === 'd' ? '#2b2f35' : st === 'gs' ? '#3df0c4' : '#ffffff', fx = st === 'd' ? '' : ' filter="url(#brG)"', bl = st === 'd' ? ' style="mix-blend-mode:multiply"' : '';
     var tl = Math.min(w, s.length * fs * .72);
