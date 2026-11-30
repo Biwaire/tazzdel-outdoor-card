@@ -66,6 +66,15 @@ batteries:
     power: sensor.batterie_garage_puissance
 ```
 
+## Crédits
+
+> ℹ️ Projet communautaire **non officiel**, gratuit et **à but non lucratif**. Aucune affiliation avec Zendure, Izypower (Isypower), Mercedes-Benz ni Home Assistant : les marques et logos visibles sur les photos appartiennent à leurs propriétaires respectifs et ne sont montrés qu'à titre d'illustration.
+
+- 🎨 Vue, animations et idées : **[tazzdel](https://github.com/tazzdel)**, tout le mérite lui revient !
+- 🔧 Transformation en carte Home Assistant : **Biwaire**, avec l'accord de tazzdel.
+- Licence MIT, au nom des deux auteurs. Aucune garantie : la carte est fournie telle quelle, chacun l'utilise sous sa propre responsabilité (notamment les commandes envoyées aux batteries et le calibrage).
+- Aucune vente, aucune publicité, aucun don demandé.
+
 ## Développement
 
 `dist/tazzdel-outdoor-card.js` est le fichier à publier (une seule carte, sans dépendance).
