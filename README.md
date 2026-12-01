@@ -20,6 +20,14 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 
 ![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
 
+### ISYPOWER (nouveau logo)
+
+![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
+
+![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
+
+![Vue humanoïde ISYPOWER](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
+
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
