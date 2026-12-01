@@ -181,6 +181,12 @@ class TazzdelOutdoorCard extends HTMLElement {
         if (!o.min && /min.?soc|soc.?min|minsoc|discharge.?limit|limite.?decharge|reserve|minimum/.test(k)) o.min = mk(id);
         else if (!o.max && !/discharge|decharge|min/.test(k) && /soc.?set|socset|max.?soc|soc.?max|charge.?limit|limite.?charge|upper/.test(k)) o.max = mk(id);
       });
+      // Izypower : les réglages SOC sont sur l'appareil « Cluster » (pas de préfixe commun) → pris s'il n'y en a qu'un
+      if (!o.min || !o.max) {
+        const one = re => { const L = Object.keys(S).filter(id => id.startsWith('number.') && re.test(id)); return L.length === 1 ? L[0] : null; };
+        if (!o.max) { const id = one(/charge_soc_max|soc_max_charge/); if (id) o.max = mk(id); }
+        if (!o.min) { const id = one(/soc_security|discharge_soc_min/); if (id) o.min = mk(id); }
+      }
       return o;
     });
   }
@@ -244,6 +250,30 @@ const LBL = {
   has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
 };
 for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
+// exemples affichés sous chaque champ de l'éditeur
+const HELP = {
+  photos: 'Marque peinte sur les photos, ou « Sans marque » pour écrire la vôtre.',
+  pv: 'Ex. : sensor.…_production_solaire · sensor.…_pv_power',
+  grid: 'Positif = achat au réseau. Ex. : sensor.…_meter_connection · sensor.…_grid_power',
+  home: 'Vide = calculée (solaire + réseau ± batteries).',
+  ev: 'Ex. : sensor.…_puissance de la borne de recharge',
+  ev_soc: 'Ex. : sensor.…_batterie de la voiture',
+  ev_lock: 'Ex. : lock.… · binary_sensor.…_lock',
+  house_temp: 'Ex. : sensor.salon_temperature · climate.…',
+  weather: 'Ex. : weather.maison',
+  today: 'Ex. : sensor.solcast_pv_forecast_previsions_pour_aujourd_hui', tomorrow: 'Ex. : sensor.solcast_pv_forecast_previsions_pour_demain',
+  name: 'Texte affiché sur le bloc.',
+  level: 'Ex. : sensor.…_pile_average · sensor.…_electric_level',
+  power: 'Un seul capteur pour charge et décharge. Ex. : sensor.…_ac_input_and_output',
+  temperature: 'Ex. : sensor.…_battery_temperature · sensor.…_hyper_tmp',
+  power_in: 'Si deux capteurs séparés. Ex. : sensor.…_output_pack_power',
+  power_out: 'Si deux capteurs séparés. Ex. : sensor.…_pack_input_power',
+  min: 'Réserve de décharge. Ex. : number.…_soc_security_esp · number.…_min_soc',
+  max: 'Maximum de charge, utilisé par le calibrage. Ex. : number.…_charge_soc_max · number.…_soc_set',
+  invert: 'À cocher si la charge s\'affiche comme une décharge.',
+  brand_logo: 'Ex. : /local/mon-logo.png (fichier dans config/www).',
+  invert_grid: 'Si l\'achat s\'affiche comme une injection.', invert_bat: 'Inverse le sens de toutes les batteries d\'un coup.'
+};
 const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i, schema: [
   { type: 'grid', name: '', schema: [{ name: 'name', selector: { text: {} } }, { name: 'level', selector: SENSOR }] },
   { type: 'grid', name: '', schema: [{ name: 'power', selector: SENSOR }, { name: 'temperature', selector: SENSOR }] },
@@ -289,10 +319,10 @@ class TazzdelOutdoorCardEditor extends HTMLElement {
   _render() {
     if (!this._h || !this._cfg) return;
     if (!this._f) {
-      this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name;
+      this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name; this._f.computeHelper = s => HELP[s.name] || '';
       this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
       const n = document.createElement('div'); n.style.cssText = 'padding:4px 0 12px;font-size:13px;color:var(--secondary-text-color)';
-      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : IZYPOWER d\'origine, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
+      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : ZENDURE ou IZYPOWER d\'origine, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
       this.append(n, this._f);
     }
     this._f.hass = this._h; this._f.schema = SCHEMA; this._f.data = toForm(this._cfg);
