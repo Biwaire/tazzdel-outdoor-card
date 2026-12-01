@@ -10,6 +10,16 @@ Création : **tazzdel** · intégration en carte : **Biwaire**. Projet communaut
 
 ![Carte Zendure (menu ☰)](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/zendure.jpg)
 
+### En situation réelle (photos Zendure)
+
+Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord et vue robots Zendure.
+
+![Nuit et brouillard](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-nuit.jpg)
+
+![Mode tableau de bord](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-tableau.jpg)
+
+![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
+
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
