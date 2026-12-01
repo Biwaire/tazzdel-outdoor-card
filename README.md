@@ -31,7 +31,7 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 2. Paramètres → Tableaux de bord → ⋮ → **Ressources** → ajoutez `/local/tazzdel-outdoor-card.js` (type *Module JavaScript*).
 3. Rechargez le navigateur.
 
-> Le fichier pèse environ 8 Mo, car il contient les photos ZENDURE et IZYPOWER : le premier chargement peut prendre quelques secondes, ensuite le navigateur le garde en cache.
+> Le fichier pèse environ 10 Mo, car il contient les photos ZENDURE, IZYPOWER et ISYPOWER : le premier chargement peut prendre quelques secondes, ensuite le navigateur le garde en cache.
 
 ## Utilisation
 
@@ -47,7 +47,7 @@ Tous sont disponibles dans l'éditeur visuel.
 
 | Clé | Rubrique de l'éditeur | Description | Défaut |
 |---|---|---|---|
-| `photos` | Photos | `izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque | `izypower` |
+| `photos` | Photos | `izypower`, `isypower` ou `zendure` = photos avec la marque peinte (et le logo Mercedes) · `neutre` = photos sans marque | `izypower` |
 | `brand` | Marque et logos | Mode `neutre` : marque écrite sur la photo (vide = aucune) | — |
 | `brand_sub` | Marque et logos | Mode `neutre` : sous-titre (vide = aucun) | — |
 | `brand_logo` | Marque et logos | Mode `neutre` : image de logo à la place du texte (ex. `/local/logo.png`) | — |
@@ -117,8 +117,8 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `dist/tazzdel-outdoor-card.js` : le fichier à publier (une seule carte, sans dépendance).
 - `src/tazzdel-outdoor-card.js` : la carte et son éditeur visuel.
 - `src/brand.js` : le texte de marque du mode `neutre`.
-- `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` crépuscule, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
+- `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` nuit nuageuse, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.4.1` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.5.0` (HACS s'en sert pour les mises à jour).

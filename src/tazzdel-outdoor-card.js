@@ -29,7 +29,8 @@ function houseTemp(st) {
 // (un nouveau jeu = un dossier src/photos/<nom>/ et une ligne dans PHOTO_SETS)
 const PHOTO_SETS = {
   izypower: { label: 'IZYPOWER (photos d\'origine)', name: 'IZYPOWER', sub: 'SuperCharged' },
-  zendure: { label: 'ZENDURE (photos d\'origine)', name: 'ZENDURE', sub: 'SuperCharged' }
+  zendure: { label: 'ZENDURE (photos d\'origine)', name: 'ZENDURE', sub: 'SuperCharged' },
+  isypower: { label: 'ISYPOWER (nouveau logo)', name: 'ISYPOWER', sub: 'SuperCharged' }
 };
 const photoMode = c => { const m = c && c.photos; if (m === 'neutre' || PHOTO_SETS[m]) return m; return c && (c.brand != null || c.brand_logo) ? 'neutre' : 'izypower'; };
 // couleur de l'éditeur ([r, g, b]) ou texte CSS (#ff9a3d, red…) → couleur CSS
@@ -322,7 +323,7 @@ class TazzdelOutdoorCardEditor extends HTMLElement {
       this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name; this._f.computeHelper = s => HELP[s.name] || '';
       this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
       const n = document.createElement('div'); n.style.cssText = 'padding:4px 0 12px;font-size:13px;color:var(--secondary-text-color)';
-      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : ZENDURE ou IZYPOWER d\'origine, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
+      n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : ZENDURE, IZYPOWER ou ISYPOWER, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
       this.append(n, this._f);
     }
     this._f.hass = this._h; this._f.schema = SCHEMA; this._f.data = toForm(this._cfg);
