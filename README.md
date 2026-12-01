@@ -89,5 +89,3 @@ batteries:
 
 `dist/tazzdel-outdoor-card.js` est le fichier à publier (une seule carte, sans dépendance).
 `src/tazzdel-outdoor-card.js` contient la carte et son éditeur, `src/brand.js` le texte de marque du mode `neutre`, `src/photos/<marque>/` les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` crépuscule, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`. `tools/build.mjs` assemble le tout avec la vue de tazzdel (`src/tazzdel/view.js` et `view.css`) : `npm run build`.
-
-Pour publier une version : changez `version` dans `package.json`, reconstruisez, puis créez une *release* GitHub avec un tag `v1.3.0` (HACS s'en sert pour les mises à jour).
