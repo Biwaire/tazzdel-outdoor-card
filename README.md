@@ -31,43 +31,77 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 2. Paramètres → Tableaux de bord → ⋮ → **Ressources** → ajoutez `/local/tazzdel-outdoor-card.js` (type *Module JavaScript*).
 3. Rechargez le navigateur.
 
-Utilisation
-Ajoutez la carte Installation solaire extérieure (tazzdel) depuis le sélecteur de cartes. Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast) ; l'éditeur visuel sert à corriger ou personnaliser.
+> Le fichier pèse environ 8 Mo, car il contient les photos ZENDURE et IZYPOWER : le premier chargement peut prendre quelques secondes, ensuite le navigateur le garde en cache.
+
+## Utilisation
+
+Ajoutez la carte **Installation solaire extérieure (tazzdel)** depuis le sélecteur de cartes. Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast) ; l'éditeur visuel sert à corriger ou personnaliser. Chaque champ de l'éditeur affiche un exemple de nom d'entité.
+
 ```yaml
 type: custom:tazzdel-outdoor-card
 ```
-Réglages (tous disponibles dans l'éditeur visuel)
-Clé	Rubrique de l'éditeur	Description	Défaut
-`photos`	Photos	`izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque	`izypower`
-`brand`	Marque et logos	Mode `neutre` : marque écrite sur la photo (vide = aucune)	—
-`brand\_sub`	Marque et logos	Mode `neutre` : sous-titre (vide = aucun)	—
-`brand\_logo`	Marque et logos	Image de logo à la place du texte (ex. `/local/logo.png`)	—
-`brand\_color`	Marque et logos	Couleur de la marque (`\[r, g, b]` ou `"#ff9a3d"`)	blanc
-`brand\_sub\_color`	Marque et logos	Couleur du sous-titre	`#3df0c4`
-`entities.pv` / `grid` / `home` / `ev`	Capteurs	Puissances en W ou kW	auto
-`entities.ev\_soc` / `ev\_lock` / `house\_temp`	Capteurs	Voiture et température intérieure	auto
-`weather`	Météo	Entité `weather.\*`	auto
-`solcast.today` / `tomorrow`	Prévisions Solcast	Capteurs kWh	auto
-`batteries`	Batteries	Jusqu'à 4 : `name`, `level`, `power` ou `power\_in`/`power\_out`, `temperature`, `min`, `max`, `invert`	auto
-`has\_car`	Affichage et options	Afficher la voiture électrique	`true`
-`fullscreen\_button`	Affichage et options	Bouton plein écran en bas à droite	`true`
-`invert\_grid` / `invert\_bat`	Affichage et options	Inverser le sens réseau / batteries	`false`
-Exemple complet :
+
+## Réglages
+
+Tous sont disponibles dans l'éditeur visuel.
+
+| Clé | Rubrique de l'éditeur | Description | Défaut |
+|---|---|---|---|
+| `photos` | Photos | `izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque | `izypower` |
+| `brand` | Marque et logos | Mode `neutre` : marque écrite sur la photo (vide = aucune) | — |
+| `brand_sub` | Marque et logos | Mode `neutre` : sous-titre (vide = aucun) | — |
+| `brand_logo` | Marque et logos | Mode `neutre` : image de logo à la place du texte (ex. `/local/logo.png`) | — |
+| `brand_color` | Marque et logos | Mode `neutre` : couleur de la marque (`[r, g, b]` ou `"#ff9a3d"`) | blanc |
+| `brand_sub_color` | Marque et logos | Mode `neutre` : couleur du sous-titre | `#3df0c4` |
+| `entities.pv` / `grid` / `home` / `ev` | Capteurs | Puissances en W ou kW (réseau : positif = achat) | auto |
+| `entities.ev_soc` / `ev_lock` / `house_temp` | Capteurs | Voiture et température intérieure | auto |
+| `weather` | Météo | Entité `weather.*` | auto |
+| `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs en kWh | auto |
+| `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in` / `power_out`, `temperature`, `min`, `max`, `invert` | auto |
+| `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
+| `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
+| `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / toutes les batteries | `false` |
+
+### Exemples de noms d'entités pour les batteries
+
+| Champ | Exemples |
+|---|---|
+| `level` (niveau %) | `sensor.…_pile_average` · `sensor.…_electric_level` |
+| `power` (un seul capteur) | `sensor.…_ac_input_and_output` |
+| `power_in` / `power_out` | `sensor.…_output_pack_power` / `sensor.…_pack_input_power` |
+| `temperature` | `sensor.…_battery_temperature` · `sensor.…_hyper_tmp` |
+| `min` (réserve de décharge) | `number.…_soc_security_esp` · `number.…_min_soc` |
+| `max` (charge maximale, utilisé par le calibrage) | `number.…_charge_soc_max` · `number.…_soc_set` |
+
+### Exemple complet
+
 ```yaml
 type: custom:tazzdel-outdoor-card
 photos: neutre
 brand: EcoFlow
-brand\_sub: ""
-brand\_color: \[255, 154, 61]
-fullscreen\_button: false
+brand_sub: ""
+brand_color: [255, 154, 61]
+fullscreen_button: false
 entities:
-  pv: sensor.production\_solaire
-  grid: sensor.linky\_puissance
+  pv: sensor.production_solaire
+  grid: sensor.linky_puissance
 batteries:
   - name: Garage
-    level: sensor.batterie\_garage\_soc
-    power: sensor.batterie\_garage\_puissance
+    level: sensor.batterie_garage_soc
+    power: sensor.batterie_garage_puissance
+    max: number.batterie_garage_soc_set
 ```
+
+## Calibrage intelligent des batteries
+
+Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit sa charge maximale passer à 100 %, puis remise à sa valeur d'origine.
+
+- Lancé seulement entre 10 h et 15 h, par beau temps, avec au moins 800 W de production, sans achat au réseau ni voiture en charge.
+- Arrêté après 20 min à 100 %, ou en cas d'achat au réseau, de mauvais temps, après 17 h ou au bout de 10 h.
+- Par défaut tous les 30 jours par batterie, une batterie par jour au plus.
+- Trois modes : **Désactivé**, **Test** (affiche ce qu'il ferait, sans rien envoyer) et **Actif**.
+- Il faut pour chaque batterie un réglage de charge maximale `number.*` en % (champ `max`). La carte le cherche toute seule ; sinon, renseignez-le dans l'éditeur.
+- Il ne fonctionne que tant que le tableau de bord reste ouvert (tablette murale par exemple).
 
 ## Crédits
 
@@ -80,7 +114,11 @@ batteries:
 
 ## Développement
 
-`dist/tazzdel-outdoor-card.js` est le fichier à publier (une seule carte, sans dépendance).
-`src/tazzdel-outdoor-card.js` contient la carte et son éditeur, `src/brand.js` le texte de marque du mode `neutre`, `src/photos/<marque>/` les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` crépuscule, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`. `tools/build.mjs` assemble le tout avec la vue de tazzdel (`src/tazzdel/view.js` et `view.css`) : `npm run build`.
+- `dist/tazzdel-outdoor-card.js` : le fichier à publier (une seule carte, sans dépendance).
+- `src/tazzdel-outdoor-card.js` : la carte et son éditeur visuel.
+- `src/brand.js` : le texte de marque du mode `neutre`.
+- `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` crépuscule, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
+- `src/tazzdel/view.js` et `view.css` : la vue de tazzdel.
+- `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, reconstruisez, puis créez une release GitHub avec un tag `v1.4.0` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.4.0` (HACS s'en sert pour les mises à jour).
