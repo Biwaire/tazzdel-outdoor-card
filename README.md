@@ -31,49 +31,42 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 2. Paramètres → Tableaux de bord → ⋮ → **Ressources** → ajoutez `/local/tazzdel-outdoor-card.js` (type *Module JavaScript*).
 3. Rechargez le navigateur.
 
-## Utilisation
-
-Ajoutez la carte **Installation solaire extérieure (tazzdel)** depuis le sélecteur de cartes. Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast) ; l'éditeur visuel sert à corriger ou personnaliser.
-
+Utilisation
+Ajoutez la carte Installation solaire extérieure (tazzdel) depuis le sélecteur de cartes. Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast) ; l'éditeur visuel sert à corriger ou personnaliser.
 ```yaml
 type: custom:tazzdel-outdoor-card
 ```
-
-## Réglages (tous disponibles dans l'éditeur visuel)
-
-| Clé | Rubrique de l'éditeur | Description | Défaut |
-|---|---|---|---|
-| `photos` | Photos | `izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque | `izypower` |
-| `brand` | Marque et logos | Mode `neutre` : marque écrite sur la photo (vide = aucune) | — |
-| `brand_sub` | Marque et logos | Mode `neutre` : sous-titre (vide = aucun) | — |
-| `brand_logo` | Marque et logos | Image de logo à la place du texte (ex. `/local/logo.png`) | — |
-| `brand_color` | Marque et logos | Couleur de la marque (`[r, g, b]` ou `"#ff9a3d"`) | blanc |
-| `brand_sub_color` | Marque et logos | Couleur du sous-titre | `#3df0c4` |
-| `entities.pv` / `grid` / `home` / `ev` | Capteurs | Puissances en W ou kW | auto |
-| `entities.ev_soc` / `ev_lock` / `house_temp` | Capteurs | Voiture et température intérieure | auto |
-| `weather` | Météo | Entité `weather.*` | auto |
-| `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs kWh | auto |
-| `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in`/`power_out`, `temperature`, `min`, `max`, `invert` | auto |
-| `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
-| `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
-| `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / batteries | `false` |
-
+Réglages (tous disponibles dans l'éditeur visuel)
+Clé	Rubrique de l'éditeur	Description	Défaut
+`photos`	Photos	`izypower` ou `zendure` = photos d'origine (marque peinte, logo Mercedes) · `neutre` = photos sans marque	`izypower`
+`brand`	Marque et logos	Mode `neutre` : marque écrite sur la photo (vide = aucune)	—
+`brand\_sub`	Marque et logos	Mode `neutre` : sous-titre (vide = aucun)	—
+`brand\_logo`	Marque et logos	Image de logo à la place du texte (ex. `/local/logo.png`)	—
+`brand\_color`	Marque et logos	Couleur de la marque (`\[r, g, b]` ou `"#ff9a3d"`)	blanc
+`brand\_sub\_color`	Marque et logos	Couleur du sous-titre	`#3df0c4`
+`entities.pv` / `grid` / `home` / `ev`	Capteurs	Puissances en W ou kW	auto
+`entities.ev\_soc` / `ev\_lock` / `house\_temp`	Capteurs	Voiture et température intérieure	auto
+`weather`	Météo	Entité `weather.\*`	auto
+`solcast.today` / `tomorrow`	Prévisions Solcast	Capteurs kWh	auto
+`batteries`	Batteries	Jusqu'à 4 : `name`, `level`, `power` ou `power\_in`/`power\_out`, `temperature`, `min`, `max`, `invert`	auto
+`has\_car`	Affichage et options	Afficher la voiture électrique	`true`
+`fullscreen\_button`	Affichage et options	Bouton plein écran en bas à droite	`true`
+`invert\_grid` / `invert\_bat`	Affichage et options	Inverser le sens réseau / batteries	`false`
 Exemple complet :
-
 ```yaml
 type: custom:tazzdel-outdoor-card
 photos: neutre
 brand: EcoFlow
-brand_sub: ""
-brand_color: [255, 154, 61]
-fullscreen_button: false
+brand\_sub: ""
+brand\_color: \[255, 154, 61]
+fullscreen\_button: false
 entities:
-  pv: sensor.production_solaire
-  grid: sensor.linky_puissance
+  pv: sensor.production\_solaire
+  grid: sensor.linky\_puissance
 batteries:
   - name: Garage
-    level: sensor.batterie_garage_soc
-    power: sensor.batterie_garage_puissance
+    level: sensor.batterie\_garage\_soc
+    power: sensor.batterie\_garage\_puissance
 ```
 
 ## Crédits
