@@ -20,14 +20,6 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 
 ![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
 
-### ISYPOWER (nouveau logo)
-
-![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
-
-![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
-
-![Vue humanoïde ISYPOWER](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
-
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
@@ -66,6 +58,7 @@ Tous sont disponibles dans l'éditeur visuel.
 | `weather` | Météo | Entité `weather.*` | auto |
 | `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs en kWh | auto |
 | `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in` / `power_out`, `temperature`, `min`, `max`, `invert` | auto |
+| `water_heater` | Chauffe-eau (tuile en option) | `name`, `power`, `temperature`, `entities` : voir ci-dessous | — |
 | `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
 | `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
 | `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / toutes les batteries | `false` |
@@ -100,6 +93,24 @@ batteries:
     max: number.batterie_garage_soc_set
 ```
 
+## Tuile chauffe-eau (en option)
+
+Une 7ᵉ tuile en haut à droite affiche la puissance du chauffe-eau (orange quand il chauffe) et sa température. Les tuiles existantes se resserrent automatiquement pour laisser la place. Touchez la tuile pour ouvrir un panneau avec d'autres entités (petite chauffe, grande chauffe, dernière désinfection…). Touchez une ligne pour ouvrir la fenêtre Home Assistant de l'entité.
+
+La tuile apparaît dès qu'une puissance ou une température est renseignée (éditeur → **Chauffe-eau**).
+
+```yaml
+water_heater:
+  name: Chauffe-eau            # facultatif
+  power: sensor.cumulus_puissance
+  temperature: sensor.cumulus_temperature   # ou water_heater.*
+  entities:
+    - switch.petite_chauffe
+    - switch.grande_chauffe
+    - entity: sensor.derniere_desinfection
+      name: Dernière désinfection
+```
+
 ## Calibrage intelligent des batteries
 
 Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit sa charge maximale passer à 100 %, puis remise à sa valeur d'origine.
@@ -125,8 +136,9 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `dist/tazzdel-outdoor-card.js` : le fichier à publier (une seule carte, sans dépendance).
 - `src/tazzdel-outdoor-card.js` : la carte et son éditeur visuel.
 - `src/brand.js` : le texte de marque du mode `neutre`.
+- `src/waterheater.js` : la tuile chauffe-eau en option.
 - `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` nuit nuageuse, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.5.0` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.6.1` (HACS s'en sert pour les mises à jour).

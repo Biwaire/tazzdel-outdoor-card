@@ -99,8 +99,9 @@ class TazzdelOutdoorCard extends HTMLElement {
   }
   _brand() {
     const c = this._c, m = photoMode(c), P = PHOTO_SETS[m];
-    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub };
-    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color) };
+    const whGet = () => this._c && this._c.water_heater;
+    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub, whGet };
+    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color), whGet };
   }
   _tazzData(D, UN, X) {
     const h = this._h; if (!h) return; const S = h.states, c = this._c;
@@ -248,6 +249,7 @@ const LBL = {
   min: 'Réglage SOC mini (number.*)', max: 'Réglage SOC maxi (number.*)', invert: 'Charge/décharge inversée',
   photos: 'Photos', brand: 'Marque écrite sur la photo (vide = aucune)', brand_sub: 'Sous-titre (vide = aucun)', brand_logo: 'Ou une image de logo (ex. /local/logo.png)', brand_color: 'Couleur de la marque', brand_sub_color: 'Couleur du sous-titre', marque: 'Marque',
   fullscreen_button: 'Bouton plein écran',
+  wh_name: 'Nom de la tuile', wh_power: 'Puissance (W)', wh_temp: 'Température', wh_entities: 'Autres entités (affichées en touchant la tuile)',
   has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
 };
 for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
@@ -273,6 +275,9 @@ const HELP = {
   max: 'Maximum de charge, utilisé par le calibrage. Ex. : number.…_charge_soc_max · number.…_soc_set',
   invert: 'À cocher si la charge s\'affiche comme une décharge.',
   brand_logo: 'Ex. : /local/mon-logo.png (fichier dans config/www).',
+  wh_name: 'Vide = « Chauffe-eau ».', wh_power: 'Ex. : sensor.…_chauffe_eau_power · sensor.…_cumulus_puissance',
+  wh_temp: 'Ex. : sensor.…_ballon_temperature · water_heater.…',
+  wh_entities: 'Ex. : petite chauffe, grande chauffe, dernière désinfection… La tuile apparaît dès qu\'une puissance ou une température est choisie.',
   invert_grid: 'Si l\'achat s\'affiche comme une injection.', invert_bat: 'Inverse le sens de toutes les batteries d\'un coup.'
 };
 const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i, schema: [
@@ -292,15 +297,21 @@ const SCHEMA = [
   { name: 'weather', selector: { entity: { domain: 'weather' } } },
   { type: 'expandable', name: 'solcast', title: 'Prévisions Solcast', icon: 'mdi:weather-sunny', schema: [{ type: 'grid', name: '', schema: [{ name: 'today', selector: SENSOR }, { name: 'tomorrow', selector: SENSOR }] }] },
   { type: 'expandable', name: '', flatten: true, title: 'Batteries (4 maximum, vides = détection automatique)', icon: 'mdi:battery-charging', schema: [1, 2, 3, 4].map(bat) },
+  { type: 'expandable', name: 'water_heater', title: 'Chauffe-eau (tuile en option)', icon: 'mdi:water-boiler', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'wh_name', selector: { text: {} } }, { name: 'wh_power', selector: SENSOR }] },
+    { name: 'wh_temp', selector: { entity: { domain: ['sensor', 'water_heater', 'climate'] } } },
+    { name: 'wh_entities', selector: { entity: { multiple: true } } }] },
   { type: 'expandable', name: '', flatten: true, title: 'Affichage et options', icon: 'mdi:tune', schema: [
     { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'fullscreen_button', selector: { boolean: {} } }, { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }] }
 ];
 const clean = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k in o) if (o[k] !== '' && o[k] != null && o[k] !== false) r[k] = o[k]; return Object.keys(r).length ? r : null; };
 function toForm(c) {
   const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.fullscreen_button = c.fullscreen_button !== false; d.photos = photoMode(c); d.brand = c.brand || ''; d.brand_sub = c.brand_sub || '';
-  (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries; return d;
+  (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries;
+  const w = c.water_heater || {}; d.water_heater = { wh_name: w.name || '', wh_power: w.power || '', wh_temp: w.temperature || '', wh_entities: (w.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
+  return d;
 }
-function fromForm(d, type) {
+function fromForm(d, type, prev) {
   const c = { type }, bats = [];
   Object.keys(d).forEach(k => {
     if (k === 'type') return;
@@ -309,6 +320,12 @@ function fromForm(d, type) {
     if (k === 'brand_color' || k === 'brand_sub_color') { if (Array.isArray(d[k]) ? d[k].length === 3 : d[k]) c[k] = d[k]; return; }
     if (k === 'brand' || k === 'brand_sub') { const v = (d[k] || '').trim(); if (v) c[k] = v; return; }
     if (k === 'entities' || k === 'solcast') { const v = clean(d[k]); if (v) c[k] = v; return; }
+    if (k === 'water_heater') {
+      const f = d[k] || {}, old = ((prev && prev.water_heater && prev.water_heater.entities) || []).filter(e => e && typeof e === 'object');
+      const ents = (f.wh_entities || []).filter(Boolean).map(id => { const o = old.find(e => e.entity === id); return o || id; });
+      const w = clean({ name: (f.wh_name || '').trim(), power: f.wh_power, temperature: f.wh_temp }) || {};
+      if (ents.length) w.entities = ents; if (Object.keys(w).length) c.water_heater = w; return;
+    }
     if (d[k] !== '' && d[k] != null && d[k] !== false) c[k] = d[k];
   });
   if (bats.some(Boolean)) c.batteries = bats.filter(Boolean);
@@ -321,7 +338,7 @@ class TazzdelOutdoorCardEditor extends HTMLElement {
     if (!this._h || !this._cfg) return;
     if (!this._f) {
       this._f = document.createElement('ha-form'); this._f.computeLabel = s => LBL[s.name] || s.title || s.name; this._f.computeHelper = s => HELP[s.name] || '';
-      this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
+      this._f.addEventListener('value-changed', e => { e.stopPropagation(); this._cfg = fromForm(e.detail.value, this._cfg.type, this._cfg); this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: this._cfg }, bubbles: true, composed: true })); });
       const n = document.createElement('div'); n.style.cssText = 'padding:4px 0 12px;font-size:13px;color:var(--secondary-text-color)';
       n.textContent = 'Tout est détecté automatiquement (solaire, réseau, batteries Zendure ou Izypower, météo, Solcast). « Photos » : ZENDURE, IZYPOWER ou ISYPOWER, ou « Sans marque » pour une photo neutre où vous écrivez la marque de votre choix (ou rien).';
       this.append(n, this._f);
