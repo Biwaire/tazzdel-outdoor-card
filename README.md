@@ -20,14 +20,6 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 
 ![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
 
-### ISYPOWER (nouveau logo)
-
-![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
-
-![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
-
-![Vue humanoïde ISYPOWER](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
-
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
@@ -39,7 +31,7 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 2. Paramètres → Tableaux de bord → ⋮ → **Ressources** → ajoutez `/local/tazzdel-outdoor-card.js` (type *Module JavaScript*).
 3. Rechargez le navigateur.
 
-> Le fichier pèse environ 10 Mo, car il contient les photos ZENDURE, IZYPOWER et ISYPOWER : le premier chargement peut prendre quelques secondes, ensuite le navigateur le garde en cache.
+> Le fichier pèse environ 11 Mo, car il contient les photos ZENDURE, IZYPOWER et ISYPOWER : le premier chargement peut prendre quelques secondes, ensuite le navigateur le garde en cache.
 
 ## Utilisation
 
@@ -62,6 +54,7 @@ Tous sont disponibles dans l'éditeur visuel.
 | `brand_color` | Marque et logos | Mode `neutre` : couleur de la marque (`[r, g, b]` ou `"#ff9a3d"`) | blanc |
 | `brand_sub_color` | Marque et logos | Mode `neutre` : couleur du sous-titre | `#3df0c4` |
 | `entities.pv` / `grid` / `home` / `ev` | Capteurs | Puissances en W ou kW (réseau : positif = achat) | auto |
+| `entities.pv_day` | Capteurs | Production solaire du jour en kWh, affichée sur la tuile « Production solaire » | auto |
 | `entities.ev_soc` / `ev_lock` / `house_temp` | Capteurs | Voiture et température intérieure | auto |
 | `weather` | Météo | Entité `weather.*` | auto |
 | `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs en kWh | auto |
@@ -69,6 +62,7 @@ Tous sont disponibles dans l'éditeur visuel.
 | `water_heater` | Chauffe-eau (tuile en option) | `name`, `power`, `temperature`, `entities` : voir ci-dessous | — |
 | `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
 | `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
+| `robot_heads` | Affichage et options | Vue robots : têtes qui bougent (`false` pour les figer) | `true` |
 | `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / toutes les batteries | `false` |
 
 ### Exemples de noms d'entités pour les batteries
@@ -119,6 +113,14 @@ water_heater:
       name: Dernière désinfection
 ```
 
+## Batteries : charge et décharge
+
+Partout dans la carte, le sens des batteries est écrit en toutes lettres : **Charge**, **Décharge** ou **Veille**. La charge est en **vert** (bulles qui montent), la décharge en **orange** (bulles qui descendent). Si une batterie affiche « Charge » alors qu'elle se vide, cochez **Charge/décharge inversée** pour cette batterie dans l'éditeur.
+
+## Caméras
+
+Menu ☰ → 📹 **Caméras de surveillance** ouvre les caméras de Home Assistant (`camera.*`) directement dans la carte. Touchez une caméra pour l'agrandir, **✕ Fermer** pour revenir à la scène.
+
 ## Calibrage intelligent des batteries
 
 Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit sa charge maximale passer à 100 %, puis remise à sa valeur d'origine.
@@ -145,8 +147,10 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `src/tazzdel-outdoor-card.js` : la carte et son éditeur visuel.
 - `src/brand.js` : le texte de marque du mode `neutre`.
 - `src/waterheater.js` : la tuile chauffe-eau en option.
+- `src/zenplate.js` : fond sans les têtes des robots (le décor ne se déforme plus quand ils bougent).
+- `src/cams.js` : le panneau des caméras dans la carte (avec une croix pour revenir).
 - `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` nuit nuageuse, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
-- `src/tazzdel/view.js` et `view.css` : la vue de tazzdel.
+- `src/tazzdel/view.js` et `view.css` : la vue de tazzdel, extraite de son fichier `energy-dashboard` avec `node tools/extract.mjs fichier.html`, puis `python3 tools/debrand.py`.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.6.0` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.7.4` (HACS s'en sert pour les mises à jour).
