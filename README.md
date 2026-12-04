@@ -60,8 +60,10 @@ Tous sont disponibles dans l'éditeur visuel.
 | `solcast.today` / `tomorrow` | Prévisions Solcast | Capteurs en kWh | auto |
 | `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in` / `power_out`, `temperature`, `min`, `max`, `invert` | auto |
 | `water_heater` | Chauffe-eau (tuile en option) | `name`, `power`, `temperature`, `entities` : voir ci-dessous | — |
+| `heating` | Chauffage / pompe à chaleur (tuile en option) | `name`, `entity`, `power`, `temperature`, `entities` : voir ci-dessous | — |
 | `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
 | `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
+| `ev_min` | Affichage et options | Puissance à partir de laquelle la voiture est « en charge » (tuile, animations) | `100` |
 | `robot_heads` | Affichage et options | Vue robots : têtes qui bougent (`false` pour les figer) | `true` |
 | `invert_grid` / `invert_bat` | Affichage et options | Inverser le sens réseau / toutes les batteries | `false` |
 
@@ -113,6 +115,30 @@ water_heater:
       name: Dernière désinfection
 ```
 
+## Tuile chauffage / pompe à chaleur (en option)
+
+Une tuile de plus en haut à droite (à côté du chauffe-eau s'il est réglé) : température de la pièce, consigne et état (chauffe, refroidit, en attente, éteint). Touchez-la pour ouvrir le panneau de commande :
+
+- **− / +** pour régler la consigne (au pas du thermostat) ;
+- **Mode** : Arrêt, Chauffage, Clim, Auto… (selon ce que propose votre thermostat) ;
+- **Préréglage** : Éco, Confort, Absent, Boost… (s'il en a) ;
+- vos **autres entités** (température extérieure de la PAC, consommation, COP…) : touchez une ligne pour ouvrir sa fenêtre Home Assistant.
+
+**Plusieurs thermostats** (salon, chambres, PAC…) : choisissez-les tous dans l'éditeur. La tuile affiche la température moyenne et combien de zones chauffent ; dans le panneau, une rangée **Zones** permet de choisir la zone à régler.
+
+Avec une entité `climate.*`, tout se pilote depuis la carte. Avec un `switch.*` ou `input_boolean.*`, on peut seulement allumer et éteindre.
+
+```yaml
+heating:
+  name: PAC                       # facultatif
+  entity: climate.pompe_a_chaleur   # ou une liste : [climate.salon, climate.chambre]
+  power: sensor.pac_puissance     # facultatif
+  temperature: sensor.salon_temperature   # facultatif (sinon celle du thermostat)
+  entities:
+    - sensor.pac_temperature_exterieure
+    - sensor.pac_energie_jour
+```
+
 ## Batteries : charge et décharge
 
 Partout dans la carte, le sens des batteries est écrit en toutes lettres : **Charge**, **Décharge** ou **Veille**. La charge est en **vert** (bulles qui montent), la décharge en **orange** (bulles qui descendent). Si une batterie affiche « Charge » alors qu'elle se vide, cochez **Charge/décharge inversée** pour cette batterie dans l'éditeur.
@@ -146,11 +172,11 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `dist/tazzdel-outdoor-card.js` : le fichier à publier (une seule carte, sans dépendance).
 - `src/tazzdel-outdoor-card.js` : la carte et son éditeur visuel.
 - `src/brand.js` : le texte de marque du mode `neutre`.
-- `src/waterheater.js` : la tuile chauffe-eau en option.
+- `src/extratiles.js` : les tuiles en option (chauffe-eau, chauffage / pompe à chaleur).
 - `src/zenplate.js` : fond sans les têtes des robots (le décor ne se déforme plus quand ils bougent).
 - `src/cams.js` : le panneau des caméras dans la carte (avec une croix pour revenir).
 - `src/photos/<marque>/` : les photos d'origine de chaque marque (`bg.jpg` jour, `bgn.jpg` nuit, `bgn2.jpg` nuit nuageuse, `zen.jpg` vue robots). Pour ajouter une marque : un nouveau dossier de photos et une ligne dans `PHOTO_SETS`.
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel, extraite de son fichier `energy-dashboard` avec `node tools/extract.mjs fichier.html`, puis `python3 tools/debrand.py`.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.7.4` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.8.4` (HACS s'en sert pour les mises à jour).
