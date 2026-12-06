@@ -61,6 +61,7 @@ Tous sont disponibles dans l'éditeur visuel.
 | `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in` / `power_out`, `temperature`, `min`, `max`, `invert` | auto |
 | `water_heater` | Chauffe-eau (tuile en option) | `name`, `power`, `temperature`, `entities` : voir ci-dessous | — |
 | `heating` | Chauffage / pompe à chaleur (tuile en option) | `name`, `entity`, `power`, `temperature`, `entities` : voir ci-dessous | — |
+| `grid_info` | Réseau : consommation du jour (option) | `day`, `hp`, `hc`, `cost`, `export`, `period`, `price_hp`, `price_hc`, `entities` : voir ci-dessous | — |
 | `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
 | `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
 | `ev_min` | Affichage et options | Puissance à partir de laquelle la voiture est « en charge » (tuile, animations) | `100` |
@@ -139,6 +140,38 @@ heating:
     - sensor.pac_energie_jour
 ```
 
+## Tuile Réseau : consommation du jour, HP / HC, coût
+
+La tuile **Réseau** a maintenant une petite flèche ▾, comme le chauffe-eau. Touchez-la pour ouvrir un panneau avec :
+
+- la **consommation du jour** et son **coût** ;
+- l'**injection** du jour ;
+- la puissance **en ce moment** (prélèvement ou injection) ;
+- les lignes **Heures pleines** et **Heures creuses** (kWh et €), la période **en cours** étant mise en avant ;
+- vos **autres entités** (couleur Tempo, puissance souscrite, index du compteur…).
+
+Tout se règle dans l'éditeur, rubrique « Réseau : consommation du jour, HP / HC, coût ». Rien n'est obligatoire :
+
+- sans capteur « consommation du jour », la carte additionne HP + HC ;
+- sans capteur de coût, elle calcule avec les prix du kWh que vous indiquez (un seul prix = tarif base) ;
+- les capteurs en Wh ou en kWh sont acceptés tous les deux.
+
+Les capteurs du jour viennent en général d'un `utility_meter` remis à zéro chaque jour (avec les tarifs `hp` / `hc`), ou de votre intégration Linky.
+
+```yaml
+grid_info:
+  hp: sensor.linky_hp_jour          # kWh heures pleines du jour
+  hc: sensor.linky_hc_jour          # kWh heures creuses du jour
+  day: sensor.linky_conso_jour      # facultatif (sinon HP + HC)
+  cost: sensor.linky_cout_jour      # facultatif (sinon calculé avec les prix)
+  export: sensor.injection_jour     # facultatif
+  period: sensor.periode_tarifaire  # facultatif : HP / HC en cours
+  price_hp: 0.2700                  # €/kWh (ou prix base)
+  price_hc: 0.2068
+  entities:
+    - sensor.tempo_couleur
+```
+
 ## Batteries : charge et décharge
 
 Partout dans la carte, le sens des batteries est écrit en toutes lettres : **Charge**, **Décharge** ou **Veille**. La charge est en **vert** (bulles qui montent), la décharge en **orange** (bulles qui descendent). Si une batterie affiche « Charge » alors qu'elle se vide, cochez **Charge/décharge inversée** pour cette batterie dans l'éditeur.
@@ -179,4 +212,4 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel, extraite de son fichier `energy-dashboard` avec `node tools/extract.mjs fichier.html`, puis `python3 tools/debrand.py`.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.8.4` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.9.0` (HACS s'en sert pour les mises à jour).

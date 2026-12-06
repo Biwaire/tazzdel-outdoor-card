@@ -17,12 +17,17 @@
     + '<path class="fl" d="M46 42c-4 0-6-3-4-7 1 2 2 2 2 2-1-3 1-6 3-7 0 2 1 4 3 5 1 2 1 7-4 7z" fill="#ff9a3d"/>'
     + '<path d="M40 22h12" stroke="#7fc4ff" stroke-width="2" stroke-linecap="round"/><path d="M14 50v6M50 50v6" stroke="#7fc4ff" stroke-width="2.5" stroke-linecap="round"/></svg>';
   // vue robots : boutons inutiles dans la carte (changer de carte, essais glace / phares / couleurs)
-  var CSS = '#xqB,.zcm[title^="Essai du refroidissement"],.zcm[title^="Essai appel de phares"],.zcm[title^="Essai couleur des logos"]{display:none!important}'
+  var CSS = '.zenon #solFlowB,#zenCr{display:none!important}'
+    + '#solMenuP .mi.pgh{display:none!important}#solMenuP{overflow:hidden!important;max-height:none!important}'
+    + '#mnNav{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:4px;padding-top:6px;border-top:1px solid rgba(120,220,255,.3)}'
+    + '#mnNav span.a{font:800 26px/1 Inter,system-ui,sans-serif;color:#fff;background:#173a6b;border:1.5px solid rgba(127,227,255,.75);border-radius:12px;width:64px;height:42px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;user-select:none}'
+    + '#mnNav span.a:active{filter:brightness(1.3)}#mnNav span.a.dis{opacity:.25;pointer-events:none}#mnNav .p{display:flex;gap:7px;align-items:center;color:#9fd4ff;font:700 14px Inter,system-ui,sans-serif}#mnNav .p i{width:9px;height:9px;border-radius:50%;background:rgba(127,227,255,.3)}#mnNav .p i.on{background:#7fe3ff;box-shadow:0 0 6px #7fe3ff}'
+    + '#xqB,.zcm[title^="Essai du refroidissement"],.zcm[title^="Essai appel de phares"],.zcm[title^="Essai couleur des logos"]{display:none!important}'
     + '#solHud.x7 .sT{gap:8px;padding:0 10px}#solHud.x7 .sT>svg:first-child{width:44px;height:44px}'
     + '#solHud.x7 .sT .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#solHud.x7 .sT .vv{font-size:30px!important;white-space:nowrap}#solHud.x7 .sT .tx>b[id],#solHud.x7 .sT b[id]{font-size:29px!important}#solHud.x7 .sT .sb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#solHud.x7 #solPig{transform:scale(.85);transform-origin:right top}#solHud.x7 .sT .sb{font-size:14px}#solHud.x7 .sT .tx{overflow:hidden}'
     + '#solHud.x8 .sT{gap:6px;padding:0 8px}#solHud.x8 .sT>svg:first-child{width:38px;height:38px}'
     + '#solHud.x8 .sT .nm{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#solHud.x8 .sT .vv{font-size:25px!important;white-space:nowrap}#solHud.x8 .sT b[id]{font-size:25px!important}#solHud.x8 .sT .sb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#solHud.x8 #solPig{transform:scale(.66);transform-origin:right top;right:2px}#solHud.x8 .sT .sb{font-size:13px}#solHud.x8 .sT .tx{overflow:hidden}'
-    + '.sT.xt{cursor:pointer;pointer-events:auto}.sT.xt:active{filter:brightness(1.25)}.sT.xt .more{position:absolute;right:9px;bottom:7px;font-size:15px;color:#7fc4ff;opacity:.8}'
+    + '.sT.xt,.sT.xg{cursor:pointer;pointer-events:auto}.sT.xt:active,.sT.xg:active{filter:brightness(1.25)}.sT.xt .more,.sT.xg .more{position:absolute;right:9px;bottom:7px;font-size:15px;color:#7fc4ff;opacity:.8}'
     + '.sT.xt.off .fl{opacity:.2}.sT.xt.cool .fl{fill:#6fc8ff}.sT.xt.run .fan{transform-origin:24px 32px;animation:xtSpin 1.2s linear infinite}@keyframes xtSpin{to{transform:rotate(360deg)}}'
     + '#xtPop{position:absolute;top:148px;width:540px;box-sizing:border-box;padding:12px 16px 10px;z-index:40;pointer-events:auto;color:#e8f4ff;'
     + 'background:linear-gradient(165deg,rgba(14,36,76,.96),rgba(6,16,36,.97));border:1.5px solid rgba(110,215,255,.8);border-radius:16px;box-shadow:0 0 18px rgba(50,170,255,.5);font-family:inherit}'
@@ -35,6 +40,7 @@
     + '#xtPop .bt:active{filter:brightness(1.3)}#xtPop .bt.dim{opacity:.55}#xtPop .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}#xtPop .lab{font-size:13px;color:#9fd4ff;margin:2px 0 4px;font-weight:700}'
     + '#xtPop .r{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 4px;border-top:1px solid rgba(110,215,255,.18);cursor:pointer;font-size:17px}'
     + '#xtPop .r:active{background:rgba(110,215,255,.12)}#xtPop .r span{color:#cfe6ff}#xtPop .r b{color:#fff;text-align:right;white-space:nowrap}'
+    + '#xtPop .r.cur{background:rgba(110,215,255,.1);border-radius:8px}#xtPop .r i{font-style:normal;font-size:12px;font-weight:800;color:#0b1d3a;background:#7fe3ff;border-radius:6px;padding:1px 6px;margin-left:8px}#xtPop .r em{font-style:normal;color:#9fd4ff;font-weight:600;margin-left:10px}'
     + '#xtPop .no{font-size:14px;color:#9fc0de;padding:8px 4px;border-top:1px solid rgba(110,215,255,.18)}';
   var MODES = { off: 'Arrêt', heat: 'Chauffage', cool: 'Clim', heat_cool: 'Auto ±', auto: 'Auto', dry: 'Déshum.', fan_only: 'Ventilation' };
   var PRESETS = { none: 'Aucun', eco: 'Éco', comfort: 'Confort', away: 'Absent', boost: 'Boost', sleep: 'Nuit', home: 'Maison', activity: 'Activité', 'frost_protection': 'Hors-gel' };
@@ -71,6 +77,37 @@
   function zone(c) { var Z = zones(c); if (ZSEL >= Z.length) ZSEL = 0; return Z[ZSEL] || null; }
   function zname(id) { var s = st(id); return (s && (s.attributes || {}).friendly_name) || id; }
   function call(dom, svc, data) { var h = getHass(); try { if (h && h.callService) return h.callService(dom, svc, data); } catch (e) { } }
+
+  /* ---------- énergie / coût (tuile Réseau) ---------- */
+  function kwh(id) { var s = st(id), v = num(s); if (v == null) return null; var u = ((s.attributes || {}).unit_of_measurement || '').toLowerCase(); return u === 'wh' ? v / 1000 : u === 'mwh' ? v * 1000 : v; }
+  function fK(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + ' kWh'; }
+  function fE(v) { return v == null ? '—' : v.toFixed(2).replace('.', ',') + ' €'; }
+  function pr(v) { v = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(v) ? null : v; }
+  function period(c) {   // 'hc', 'hp' ou null
+    var s = st(c.period); if (!s) return null; var v = String(s.state).toLowerCase();
+    if (/creuse|^hc|off.?peak|low|nuit/.test(v)) return 'hc'; if (/pleine|^hp|peak|high|jour/.test(v)) return 'hp';
+    if (/heures?_?creuses?|hc/.test(c.period)) return v === 'on' ? 'hc' : v === 'off' ? 'hp' : null;
+    if (/heures?_?pleines?|hp/.test(c.period)) return v === 'on' ? 'hp' : v === 'off' ? 'hc' : null;
+    return null;
+  }
+  var GR = { k: 'gr', cfg: get('giGet'), icon: '', def: 'Réseau', el: null,
+    pop: function (c) {
+      var hp = kwh(c.hp), hc = kwh(c.hc), day = c.day ? kwh(c.day) : (hp != null || hc != null ? (hp || 0) + (hc || 0) : null);
+      var php = pr(c.price_hp), phc = pr(c.price_hc), ehp = hp != null && php != null ? hp * php : null, ehc = hc != null && phc != null ? hc * phc : null;
+      var cost = c.cost ? num(st(c.cost)) : (ehp != null || ehc != null ? (ehp || 0) + (ehc || 0) : (day != null && php != null && !c.hp && !c.hc ? day * php : null));
+      var ex = c.export ? kwh(c.export) : null, per = period(c), h = '';
+      var v = document.getElementById('sGr'), vs = document.getElementById('sGrS');
+      h += '<div class="sum"><div' + (c.day ? ' data-id="' + esc(c.day) + '"' : '') + '>Conso. du jour<b>' + fK(day) + '</b></div>';
+      if (cost != null || c.cost) h += '<div' + (c.cost ? ' data-id="' + esc(c.cost) + '"' : '') + '>Coût du jour<b>' + fE(cost) + '</b></div>';
+      if (c.export) h += '<div data-id="' + esc(c.export) + '">Injecté<b>' + fK(ex) + '</b></div>';
+      h += '</div>';
+      if (v) h += '<div class="r"' + (c.grid ? ' data-id="' + esc(c.grid) + '"' : '') + '><span>En ce moment</span><b>' + esc(v.textContent) + (vs && vs.textContent ? '<em>' + esc(vs.textContent) + '</em>' : '') + '</b></div>';
+      if (c.hp) h += '<div class="r' + (per === 'hp' ? ' cur' : '') + '" data-id="' + esc(c.hp) + '"><span>Heures pleines' + (per === 'hp' ? '<i>EN COURS</i>' : '') + '</span><b>' + fK(hp) + (ehp != null ? '<em>' + fE(ehp) + '</em>' : '') + '</b></div>';
+      if (c.hc) h += '<div class="r' + (per === 'hc' ? ' cur' : '') + '" data-id="' + esc(c.hc) + '"><span>Heures creuses' + (per === 'hc' ? '<i>EN COURS</i>' : '') + '</span><b>' + fK(hc) + (ehc != null ? '<em>' + fE(ehc) + '</em>' : '') + '</b></div>';
+      if (c.period && !(per && c.hp && c.hc)) h += '<div class="r" data-id="' + esc(c.period) + '"><span>Période en cours</span><b>' + esc(per === 'hc' ? 'Heures creuses' : per === 'hp' ? 'Heures pleines' : fmt(c.period)) + '</b></div>';
+      if (!c.day && !c.hp && !c.hc && !c.cost) h += '<div class="no">Choisissez la consommation du jour (ou HP / HC), le coût et le prix du kWh dans l\'éditeur : section « Réseau : consommation du jour ».</div>';
+      return h;
+    }, hint: 'Réseau → Autres entités : couleur Tempo, puissance souscrite, index du compteur…' };
 
   /* ---------- définitions des deux tuiles ---------- */
   var KINDS = [
@@ -175,10 +212,10 @@
   function setOpen(K) { if (!POP) return; POP.__k = K; POP.style.display = K ? '' : 'none'; if (HUD) HUD.style.zIndex = K ? '60' : ''; POP.__h = ''; if (K) drawPop(); }
   function drawPop() {
     var K = POP && POP.__k; if (!K || POP.style.display === 'none') return; var c = K.cfg(); if (!c) { setOpen(null); return; }
-    var zid = K.k === 'hp' ? zone(c) : c.entity, L = list(c), e = zid && st(zid), sub = e && /^climate\./.test(zid) && e.attributes.hvac_action ? ' <small>' + esc(ACTIONS[e.attributes.hvac_action] || e.attributes.hvac_action) + '</small>' : '';
+    var zid = K.k === 'hp' ? zone(c) : K.k === 'gr' ? null : c.entity, L = list(c), e = zid && st(zid), sub = e && /^climate\./.test(zid) && e.attributes.hvac_action ? ' <small>' + esc(ACTIONS[e.attributes.hvac_action] || e.attributes.hvac_action) + '</small>' : '';
     var h = '<div class="hd">' + K.icon + esc(c.name || K.def) + (K.k === 'hp' && zones(c).length > 1 ? ' <small>· ' + esc(zname(zid)) + '</small>' : '') + sub + '<span class="x" data-x="1">×</span></div>' + K.pop(c);
     if (L.length) L.forEach(function (x) { h += '<div class="r" data-id="' + esc(x.entity) + '"><span>' + esc(label(x)) + '</span><b>' + esc(fmt(x.entity)) + '</b></div>'; });
-    else h += '<div class="no">Ajoutez d\'autres entités dans l\'éditeur (' + K.hint + ')</div>';
+    else if (!(K.k === 'gr' && !c.day && !c.hp && !c.hc && !c.cost)) h += '<div class="no">Ajoutez d\'autres entités dans l\'éditeur (' + K.hint + ')</div>';
     if (POP.__h !== h) { POP.innerHTML = h; POP.__h = h; }
     var tl = parseFloat(K.el.style.left) || 0, tw = parseFloat(K.el.style.width) || 200;
     POP.style.left = Math.max(10, Math.min(1672 - 550, tl + tw - 540)) + 'px';
@@ -207,6 +244,12 @@
         }
       });
     }
+    var gv = document.getElementById('sGr'), gT = gv && gv.closest ? gv.closest('.sT') : null;
+    if (gT && GR.el !== gT) {
+      GR.el = gT; gT.classList.add('xg'); var sv = gT.querySelector('svg'); GR.icon = sv ? sv.outerHTML : '';
+      if (!gT.querySelector('.more')) { var mo = document.createElement('span'); mo.className = 'more'; mo.textContent = '▾'; gT.appendChild(mo); }
+      gT.addEventListener('click', function (e) { e.stopPropagation(); setOpen(POP.__k === GR && POP.style.display !== 'none' ? null : GR); });
+    }
     var shownK = KINDS.filter(function (K) { return K.on(K.cfg()); }), s = shownK.map(function (K) { return K.k; }).join(',');
     if (s !== sig) { layout(shownK); sig = s; }
     shownK.forEach(function (K) {
@@ -216,9 +259,31 @@
       if (b.textContent !== (r.sb || ' ')) b.textContent = r.sb || ' ';
       el.className = 'sT xt' + (r.cls ? ' ' + r.cls : '');
     });
-    if (POP.__k && shownK.indexOf(POP.__k) < 0) setOpen(null);
+    if (POP.__k && POP.__k !== GR && shownK.indexOf(POP.__k) < 0) setOpen(null);
     drawPop();
   }
+  /* ---------- menu en pages : flèche droite / flèche gauche au lieu d'une longue liste ---------- */
+  var MPG = 0, MPER = 12;
+  function menuPage() {
+    var M = HUD && HUD.getRootNode && HUD.getRootNode().getElementById ? HUD.getRootNode().getElementById('solMenuP') : null; if (!M) return;
+    if (!M.classList.contains('on')) MPG = 0;
+    var it = Array.prototype.filter.call(M.children, function (e) { return e.classList && e.classList.contains('mi'); });
+    var n = Math.max(1, Math.ceil(it.length / MPER)), per = Math.ceil(Math.ceil(it.length / n) / 2) * 2; if (MPG >= n) MPG = n - 1; if (MPG < 0) MPG = 0;
+    it.forEach(function (e, i) { var h = n > 1 && Math.floor(i / per) !== MPG; if (e.classList.contains('pgh') !== h) e.classList.toggle('pgh', h); });
+    var nav = M.querySelector('#mnNav');
+    if (n < 2) { if (nav) nav.remove(); return; }
+    if (!nav) {
+      nav = document.createElement('div'); nav.id = 'mnNav'; nav.__n = -1;
+      nav.addEventListener('click', function (e) { e.stopPropagation(); var a = e.target.closest && e.target.closest('[data-pg]'); if (!a) return; MPG += +a.getAttribute('data-pg'); nav.__n = -1; menuPage(); });
+    }
+    if (nav.parentNode !== M || M.lastElementChild !== nav) M.appendChild(nav);
+    if (nav.__n !== n || nav.__p !== MPG) {
+      var d = ''; for (var i = 0; i < n; i++) d += '<i class="' + (i === MPG ? 'on' : '') + '"></i>';
+      nav.innerHTML = '<span class="a' + (MPG === 0 ? ' dis' : '') + '" data-pg="-1">‹</span><div class="p">' + d + ' &nbsp;' + (MPG + 1) + ' / ' + n + '</div><span class="a' + (MPG === n - 1 ? ' dis' : '') + '" data-pg="1">›</span>';
+      nav.__n = n; nav.__p = MPG;
+    }
+  }
+  setInterval(function () { try { menuPage(); } catch (e) { } }, 400);
   setInterval(function () { try { tick(); } catch (e) { } }, 1000);
   setTimeout(function () { try { tick(); } catch (e) { } }, 300);
 })();

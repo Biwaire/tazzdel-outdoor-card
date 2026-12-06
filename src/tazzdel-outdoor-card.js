@@ -99,9 +99,10 @@ class TazzdelOutdoorCard extends HTMLElement {
   }
   _brand() {
     const c = this._c, m = photoMode(c), P = PHOTO_SETS[m];
-    const whGet = () => this._c && this._c.water_heater;
-    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub, whGet };
-    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color), whGet };
+    const whGet = () => this._c && this._c.water_heater, hpGet = () => this._c && this._c.heating, heads = () => !(this._c && this._c.robot_heads === false);
+    const giGet = () => { if (!this._c) return null; let g = null; try { g = this._ent('grid'); } catch (e) { } return Object.assign({ grid: g }, this._c.grid_info || {}); };
+    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub, whGet, hpGet, giGet, heads };
+    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color), whGet, hpGet, giGet, heads };
   }
   _tazzData(D, UN, X) {
     const h = this._h; if (!h) return; const S = h.states, c = this._c;
@@ -116,9 +117,11 @@ class TazzdelOutdoorCard extends HTMLElement {
     const home = homeE ? Math.max(0, this._num(homeE) || 0) : Math.max(0, pv + grid - batSum - ev);
     const we = this._st(c.weather || this._detect().weather), sc = this._solcast(), num = id => id ? this._num(id) : null;
     const ent = c.entities || {}, lock = ent.ev_lock && S[ent.ev_lock];
-    Object.assign(D, { live: true, pv, grid, ev, evExt: false, evSoc: num(ent.ev_soc) || 0, lockCfg: !!ent.ev_lock, ...(ent.ev_lock ? { evLock: lock ? (/unlocked|open|unlocking|on/.test(lock.state) ? 'unlocked' : 'locked') : null } : {}),
+    Object.assign(D, { live: true, pv, grid, ev, evMin: isFinite(+c.ev_min) && c.ev_min !== '' && c.ev_min != null ? +c.ev_min : 100, evExt: false, evSoc: num(ent.ev_soc) || 0, lockCfg: !!ent.ev_lock, ...(ent.ev_lock ? { evLock: lock ? (/unlocked|open|unlocking|on/.test(lock.state) ? 'unlocked' : 'locked') : null } : {}),
       wx: we ? we.state : 'sunny', temp: we && we.attributes && isFinite(+we.attributes.temperature) ? +we.attributes.temperature : null,
       tin: ent.house_temp ? num(ent.house_temp) : houseTemp(S), today: num(sc.today) || 0, tomorrow: num(sc.tomorrow) || 0 });
+    const pdE = this._ent('pv_day'), pdS = pdE && S[pdE], pdV = pdS ? parseFloat(pdS.state) : NaN, pdU = pdS ? (pdS.attributes.unit_of_measurement || '').toLowerCase() : '';
+    D.pvDay = isFinite(pdV) ? (pdU === 'wh' ? pdV / 1000 : pdU === 'mwh' ? pdV * 1000 : pdV) : null;
     D.lvl = bats.map(b => b.lvl == null ? null : b.lvl); D.p = bats.map(b => b.p); D.tmp = bats.map(b => b.tmp);
     UN.length = 0; bats.forEach(b => UN.push({ name: b.name, id: b.id, lvl: b.lvlE }));
     this._bInfo = bats;
@@ -210,6 +213,8 @@ class TazzdelOutdoorCard extends HTMLElement {
     d.pv = find(/solaire|solar|pv_power|photovolt|production/, /prev|forecast|solcast|estim|jour|day|total|energy/);
     d.grid = find(/r[ée]seau|grid|linky|compteur|import/, /export|injection|total|energy/);
     d.weather = ids.find(id => id.startsWith('weather.'));
+    // production solaire du jour (kWh)
+    d.pv_day = ids.find(id => id.startsWith('sensor.') && /^(k?wh)$/i.test(S[id].attributes.unit_of_measurement || '') && /solaire|solar|pv|photovolt|production/.test(nm(id)) && /jour|today|daily|aujourd/.test(nm(id)) && !/prev|forecast|solcast|estim|tomorrow|demain|import|export|consom|grid|r[ée]seau|batt/.test(nm(id)));
     // Izypower / Isypower Titan : xxx_pile_average (%) + xxx_ac_input_and_output (W)
     ids.filter(id => /_pile_average$/.test(id)).slice(0, 7).forEach((lv, i) => {
       const p = lv.replace(/_pile_average$/, ''), pwr = ids.find(x => x.startsWith(p) && /ac_input_and_output|bat_in_out|_power$/.test(x) && pw(x));
@@ -222,7 +227,7 @@ class TazzdelOutdoorCard extends HTMLElement {
     });
     return (this._det = d);
   }
-  _ent(k) { const e = (this._c.entities || {})[k]; if (e) return e; if (k === 'pv' || k === 'grid') return this._detect()[k]; return null; }
+  _ent(k) { const e = (this._c.entities || {})[k]; if (e) return e; if (k === 'pv' || k === 'grid' || k === 'pv_day') return this._detect()[k]; return null; }
   _bats() { const b = (this._c.batteries || []).filter(x => x && (x.level || x.power || x.power_in || x.power_out)); return (b.length ? b : this._detect().bats).slice(0, 7); }
 
   // météo → décor ; soleil → jour / coucher / nuit
@@ -242,14 +247,17 @@ customElements.define('tazzdel-outdoor-card', TazzdelOutdoorCard);
 // ── éditeur visuel ──
 const SENSOR = { entity: { domain: 'sensor' } };
 const LBL = {
-  entities: 'Capteurs (vides = détection automatique)', pv: 'Production solaire (W)', grid: 'Réseau (W, positif = import)', home: 'Consommation maison (W)', ev: 'Recharge voiture (W)',
+  entities: 'Capteurs (vides = détection automatique)', pv: 'Production solaire (W)', pv_day: 'Production du jour (kWh)', grid: 'Réseau (W, positif = import)', home: 'Consommation maison (W)', ev: 'Recharge voiture (W)',
   ev_soc: 'Batterie de la voiture (%)', ev_lock: 'Verrou de la voiture', house_temp: 'Température intérieure (vide = automatique)',
   weather: 'Météo', solcast: 'Prévisions Solcast (vides = automatiques)', today: 'Prévision du jour (kWh)', tomorrow: 'Prévision de demain (kWh)',
   name: 'Nom', level: 'Niveau (%)', power: 'Puissance (W, un seul capteur)', power_in: 'Puissance de charge (W)', power_out: 'Puissance de décharge (W)', temperature: 'Température',
   min: 'Réglage SOC mini (number.*)', max: 'Réglage SOC maxi (number.*)', invert: 'Charge/décharge inversée',
   photos: 'Photos', brand: 'Marque écrite sur la photo (vide = aucune)', brand_sub: 'Sous-titre (vide = aucun)', brand_logo: 'Ou une image de logo (ex. /local/logo.png)', brand_color: 'Couleur de la marque', brand_sub_color: 'Couleur du sous-titre', marque: 'Marque',
-  fullscreen_button: 'Bouton plein écran',
+  fullscreen_button: 'Bouton plein écran', robot_heads: 'Têtes des robots qui bougent', ev_min: 'Voiture en charge à partir de (W)',
   wh_name: 'Nom de la tuile', wh_power: 'Puissance (W)', wh_temp: 'Température', wh_entities: 'Autres entités (affichées en touchant la tuile)',
+  hp_name: 'Nom de la tuile', hp_entity: 'Thermostats / pompes à chaleur (un ou plusieurs)', hp_power: 'Puissance (W)', hp_temp: 'Température intérieure (facultatif)', hp_entities: 'Autres entités (affichées en touchant la tuile)',
+  gi_name: 'Nom', gi_day: 'Consommation du jour (kWh)', gi_hp: 'Heures pleines du jour (kWh)', gi_hc: 'Heures creuses du jour (kWh)', gi_cost: 'Coût du jour (€)', gi_export: 'Injection du jour (kWh)',
+  gi_period: 'Période en cours (HP / HC)', gi_price_hp: 'Prix du kWh HP (ou base)', gi_price_hc: 'Prix du kWh HC', gi_entities: 'Autres entités (affichées en touchant la tuile)',
   has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
 };
 for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
@@ -257,6 +265,7 @@ for (let i = 1; i <= 4; i++) LBL['bat' + i] = 'Batterie ' + i;
 const HELP = {
   photos: 'Marque peinte sur les photos, ou « Sans marque » pour écrire la vôtre.',
   pv: 'Ex. : sensor.…_production_solaire · sensor.…_pv_power',
+  pv_day: 'Affichée sur la tuile Production solaire. Vide = détection automatique. Ex. : sensor.…_production_today · sensor.…_energie_solaire_jour',
   grid: 'Positif = achat au réseau. Ex. : sensor.…_meter_connection · sensor.…_grid_power',
   home: 'Vide = calculée (solaire + réseau ± batteries).',
   ev: 'Ex. : sensor.…_puissance de la borne de recharge',
@@ -278,6 +287,18 @@ const HELP = {
   wh_name: 'Vide = « Chauffe-eau ».', wh_power: 'Ex. : sensor.…_chauffe_eau_power · sensor.…_cumulus_puissance',
   wh_temp: 'Ex. : sensor.…_ballon_temperature · water_heater.…',
   wh_entities: 'Ex. : petite chauffe, grande chauffe, dernière désinfection… La tuile apparaît dès qu\'une puissance ou une température est choisie.',
+  robot_heads: 'Vue robots : à couper si le mouvement des têtes vous gêne.',
+  ev_min: 'En dessous, la tuile Voiture affiche le % de batterie au lieu de la puissance. 100 W par défaut.',
+  hp_name: 'Vide = « Chauffage ».', hp_entity: 'Plusieurs thermostats = une seule tuile avec un choix de zone dans le panneau. Une entité climate.… permet d\'allumer, éteindre, régler la consigne, le mode et le préréglage depuis la carte. Un switch.… permet seulement allumer / éteindre.',
+  hp_power: 'Ex. : sensor.…_pac_puissance · sensor.…_heat_pump_power', hp_temp: 'Vide = température du thermostat.',
+  hp_entities: 'Ex. : température extérieure de la PAC, consommation du jour, COP… La tuile apparaît dès qu\'un thermostat, une puissance ou une température est choisi.',
+  gi_day: 'Vide = HP + HC additionnées. Ex. : sensor.…_consommation_jour · sensor.…_energy_import_today',
+  gi_hp: 'Ex. : sensor.…_hp_today · sensor.…_heures_pleines_jour (utility_meter avec tarifs)', gi_hc: 'Ex. : sensor.…_hc_today · sensor.…_heures_creuses_jour',
+  gi_cost: 'Vide = calculé avec les prix ci-dessous. Ex. : sensor.…_cout_jour · sensor.…_cost',
+  gi_export: 'Ex. : sensor.…_injection_jour · sensor.…_energy_export_today',
+  gi_period: 'Met en avant la ligne HP ou HC en cours. Ex. : sensor.…_periode_tarifaire · binary_sensor.…_heures_creuses · select.…_tarif',
+  gi_price_hp: 'En €/kWh, ex. 0,2700. Sert seulement si vous n\'avez pas de capteur de coût. Un seul prix = tarif base.', gi_price_hc: 'En €/kWh, ex. 0,2068.',
+  gi_entities: 'Ex. : couleur Tempo, puissance souscrite, index du compteur…',
   invert_grid: 'Si l\'achat s\'affiche comme une injection.', invert_bat: 'Inverse le sens de toutes les batteries d\'un coup.'
 };
 const bat = i => ({ type: 'expandable', name: 'bat' + i, title: 'Batterie ' + i, schema: [
@@ -292,7 +313,7 @@ const SCHEMA = [
     { type: 'grid', name: '', schema: [{ name: 'brand', selector: { text: {} } }, { name: 'brand_sub', selector: { text: {} } }] }, { name: 'brand_logo', selector: { text: {} } },
     { type: 'grid', name: '', schema: [{ name: 'brand_color', selector: { color_rgb: {} } }, { name: 'brand_sub_color', selector: { color_rgb: {} } }] }] },
   { type: 'expandable', name: 'entities', title: 'Capteurs (vides = détection automatique)', icon: 'mdi:flash', schema: [
-    { type: 'grid', name: '', schema: [{ name: 'pv', selector: SENSOR }, { name: 'grid', selector: SENSOR }, { name: 'home', selector: SENSOR }, { name: 'ev', selector: SENSOR },
+    { type: 'grid', name: '', schema: [{ name: 'pv', selector: SENSOR }, { name: 'pv_day', selector: SENSOR }, { name: 'grid', selector: SENSOR }, { name: 'home', selector: SENSOR }, { name: 'ev', selector: SENSOR },
       { name: 'ev_soc', selector: SENSOR }, { name: 'ev_lock', selector: { entity: { domain: ['lock', 'binary_sensor'] } } }, { name: 'house_temp', selector: { entity: { domain: ['sensor', 'climate'] } } }] }] },
   { name: 'weather', selector: { entity: { domain: 'weather' } } },
   { type: 'expandable', name: 'solcast', title: 'Prévisions Solcast', icon: 'mdi:weather-sunny', schema: [{ type: 'grid', name: '', schema: [{ name: 'today', selector: SENSOR }, { name: 'tomorrow', selector: SENSOR }] }] },
@@ -301,13 +322,26 @@ const SCHEMA = [
     { type: 'grid', name: '', schema: [{ name: 'wh_name', selector: { text: {} } }, { name: 'wh_power', selector: SENSOR }] },
     { name: 'wh_temp', selector: { entity: { domain: ['sensor', 'water_heater', 'climate'] } } },
     { name: 'wh_entities', selector: { entity: { multiple: true } } }] },
+  { type: 'expandable', name: 'heating', title: 'Chauffage / pompe à chaleur (tuile en option)', icon: 'mdi:heat-pump', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'hp_name', selector: { text: {} } }, { name: 'hp_entity', selector: { entity: { multiple: true, domain: ['climate', 'switch', 'input_boolean'] } } }] },
+    { type: 'grid', name: '', schema: [{ name: 'hp_power', selector: SENSOR }, { name: 'hp_temp', selector: { entity: { domain: ['sensor', 'climate'] } } }] },
+    { name: 'hp_entities', selector: { entity: { multiple: true } } }] },
+  { type: 'expandable', name: 'grid_info', title: 'Réseau : consommation du jour, HP / HC, coût (option)', icon: 'mdi:transmission-tower', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'gi_day', selector: SENSOR }, { name: 'gi_cost', selector: SENSOR }, { name: 'gi_hp', selector: SENSOR }, { name: 'gi_hc', selector: SENSOR }, { name: 'gi_export', selector: SENSOR },
+      { name: 'gi_period', selector: { entity: { domain: ['sensor', 'binary_sensor', 'select', 'input_select', 'input_boolean'] } } }] },
+    { type: 'grid', name: '', schema: [{ name: 'gi_price_hp', selector: { number: { min: 0, max: 5, step: 0.0001, mode: 'box', unit_of_measurement: '€/kWh' } } }, { name: 'gi_price_hc', selector: { number: { min: 0, max: 5, step: 0.0001, mode: 'box', unit_of_measurement: '€/kWh' } } }] },
+    { name: 'gi_entities', selector: { entity: { multiple: true } } }] },
   { type: 'expandable', name: '', flatten: true, title: 'Affichage et options', icon: 'mdi:tune', schema: [
-    { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'fullscreen_button', selector: { boolean: {} } }, { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }] }
+    { type: 'grid', name: '', schema: [{ name: 'has_car', selector: { boolean: {} } }, { name: 'fullscreen_button', selector: { boolean: {} } }, { name: 'robot_heads', selector: { boolean: {} } }] },
+    { name: 'ev_min', selector: { number: { min: 0, max: 7400, step: 50, mode: 'box', unit_of_measurement: 'W' } } },
+    { type: 'grid', name: '', schema: [ { name: 'invert_grid', selector: { boolean: {} } }, { name: 'invert_bat', selector: { boolean: {} } }] }] }
 ];
 const clean = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k in o) if (o[k] !== '' && o[k] != null && o[k] !== false) r[k] = o[k]; return Object.keys(r).length ? r : null; };
 function toForm(c) {
-  const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.fullscreen_button = c.fullscreen_button !== false; d.photos = photoMode(c); d.brand = c.brand || ''; d.brand_sub = c.brand_sub || '';
+  const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.fullscreen_button = c.fullscreen_button !== false; d.robot_heads = c.robot_heads !== false; d.photos = photoMode(c); d.brand = c.brand || ''; d.brand_sub = c.brand_sub || '';
   (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries;
+  const hp = c.heating || {}; d.heating = { hp_name: hp.name || '', hp_entity: (Array.isArray(hp.entity) ? hp.entity : hp.entity ? [hp.entity] : []), hp_power: hp.power || '', hp_temp: hp.temperature || '', hp_entities: (hp.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
+  const gi = c.grid_info || {}; d.grid_info = { gi_day: gi.day || '', gi_hp: gi.hp || '', gi_hc: gi.hc || '', gi_cost: gi.cost || '', gi_export: gi.export || '', gi_period: gi.period || '', gi_price_hp: gi.price_hp, gi_price_hc: gi.price_hc, gi_entities: (gi.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
   const w = c.water_heater || {}; d.water_heater = { wh_name: w.name || '', wh_power: w.power || '', wh_temp: w.temperature || '', wh_entities: (w.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
   return d;
 }
@@ -316,10 +350,23 @@ function fromForm(d, type, prev) {
   Object.keys(d).forEach(k => {
     if (k === 'type') return;
     if (/^bat[1-4]$/.test(k)) { const b = clean(d[k]); if (b) bats[+k.slice(3) - 1] = b; return; }
-    if (k === 'has_car' || k === 'fullscreen_button') { if (d[k] === false) c[k] = false; return; }
+    if (k === 'has_car' || k === 'fullscreen_button' || k === 'robot_heads') { if (d[k] === false) c[k] = false; return; }
     if (k === 'brand_color' || k === 'brand_sub_color') { if (Array.isArray(d[k]) ? d[k].length === 3 : d[k]) c[k] = d[k]; return; }
     if (k === 'brand' || k === 'brand_sub') { const v = (d[k] || '').trim(); if (v) c[k] = v; return; }
     if (k === 'entities' || k === 'solcast') { const v = clean(d[k]); if (v) c[k] = v; return; }
+    if (k === 'heating') {
+      const f = d[k] || {}, old = ((prev && prev.heating && prev.heating.entities) || []).filter(e => e && typeof e === 'object');
+      const ents = (f.hp_entities || []).filter(Boolean).map(id => old.find(e => e.entity === id) || id);
+      const he = (Array.isArray(f.hp_entity) ? f.hp_entity : f.hp_entity ? [f.hp_entity] : []).filter(Boolean);
+      const w = clean({ name: (f.hp_name || '').trim(), entity: he.length > 1 ? he : he[0], power: f.hp_power, temperature: f.hp_temp }) || {};
+      if (ents.length) w.entities = ents; if (Object.keys(w).length) c.heating = w; return;
+    }
+    if (k === 'grid_info') {
+      const f = d[k] || {}, old = ((prev && prev.grid_info && prev.grid_info.entities) || []).filter(e => e && typeof e === 'object');
+      const ents = (f.gi_entities || []).filter(Boolean).map(id => old.find(e => e.entity === id) || id);
+      const g = clean({ name: prev && prev.grid_info && prev.grid_info.name, day: f.gi_day, hp: f.gi_hp, hc: f.gi_hc, cost: f.gi_cost, export: f.gi_export, period: f.gi_period, price_hp: f.gi_price_hp, price_hc: f.gi_price_hc }) || {};
+      if (ents.length) g.entities = ents; if (Object.keys(g).length) c.grid_info = g; return;
+    }
     if (k === 'water_heater') {
       const f = d[k] || {}, old = ((prev && prev.water_heater && prev.water_heater.entities) || []).filter(e => e && typeof e === 'object');
       const ents = (f.wh_entities || []).filter(Boolean).map(id => { const o = old.find(e => e.entity === id); return o || id; });

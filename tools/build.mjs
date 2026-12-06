@@ -64,14 +64,32 @@ patch("dots('house',nrate(E.house,320,9),E.dis>E.pv*.6&&E.dis>25?GRN:GOLD", "dot
 // guirlande de Noël : accrochée sous le bord du toit du bâtiment (elle partait vers le ciel à gauche)
 patch("var P=[[[452,262],[740,254],[900,280],[1042,297]],", "var P=[[[450,306],[737,247],[900,278],[1042,303]],", 'guirlande : bord du toit', true);
 // pylône : câbles animés parallèles deux à deux (gauche remontés, bas droite remonté au bout)
-patch("['hv1','M 840 276 Q 960 232 1072 206", "['hv1','M 840 262 Q 957 237 1072 206", 'pylône : câble haut gauche');
-patch("['hv2','M 872 296 Q 970 272 1062 249", "['hv2','M 872 295 Q 968 275 1062 249", 'pylône : câble bas gauche');
-patch("['hv4','M 1285 292 Q 1220 268 1165 247", "['hv4','M 1300 284 Q 1232 262 1165 247", 'pylône : câble bas droite');
+patch("['hv1','M 840 276 Q 960 232 1072 206", "['hv1','M 756 257 Q 915 233 1072 206", 'pylône : câble haut gauche');
+patch("['hv2','M 872 296 Q 970 272 1062 249", "['hv2','M 872 279 Q 968 265 1062 249", 'pylône : câble bas gauche');
+patch("['hv3','M 1330 252 Q 1240 224 1154 203", "['hv3','M 1394 267 Q 1273 236 1154 203", 'pylône : câble haut droite');
+patch("['hv4','M 1285 292 Q 1220 268 1165 247", "['hv4','M 1310 285 Q 1238 267 1165 247", 'pylône : câble bas droite');
 // vue robots : flux des batteries vers le bas de leur tube (au lieu de s'arrêter au milieu du bloc), flux maison jusqu'au pied du bâtiment
 patch("b0:pl([[560,716],[560,640],[560,560]]),b1:pl([[785,716],[785,640],[785,560]]),b2:pl([[960,716],[960,640],[960,560]]),b3:pl([[1092,716],[1092,640],[1092,560]])", "b0:pl([[466,716],[466,681],[466,646]]),b1:pl([[709,718],[709,680],[709,642]]),b2:pl([[903,718],[903,676],[903,637]]),b3:pl([[1043,715],[1043,672],[1043,629]])", 'vue robots : flux vers les tubes', true);
 patch("hs:pl([[882,716],[882,560],[880,455],[880,345]])", "hs:pl([[882,716],[882,580],[881,455]])", 'vue robots : flux maison', true);
 // vue robots : câble au sol toujours de gauche (soleil, batteries) vers la droite (maison, réseau) ; orange en décharge, vert en charge, or pour le solaire seul
 patch("run(PA.bus,d.chg>=d.dis?'#4fe8a0':'#ffb04a',Math.max(d.chg,d.dis,d.pv*.6),d.dis>d.chg&&d.pv<50,t,6);", "run(PA.bus,d.dis>d.chg+20?'#ffb04a':d.chg>20?'#4fe8a0':'#ffd23a',Math.max(d.chg,d.dis,d.pv*.6),false,t,6);", 'vue robots : sens du câble au sol', true);
+// voiture : seuil « en charge » réglable (100 W par défaut au lieu de 1500 W, sinon une recharge lente ne s'affichait pas)
+patch("E.ev=D.ev>=1500?D.ev:0;", "E.ev=D.ev>=(D.evMin!=null?D.evMin:100)?D.ev:0;", 'voiture : seuil de charge');
+// blocs batteries de la scène : socle (trappe, portes, cadre) effacé quand le bloc est sorti ; texte de puissance un peu plus bas
+patch("fx.fillStyle='#030609';fx.fillRect(cx-76,y-8,152,20);", "var __pv=1-clamp((h-.6)/.38,0,1);fx.globalAlpha=__pv;fx.fillStyle='#030609';fx.fillRect(cx-76,y-8,152,20);", 'batteries : socle (1)');
+patch("/* bloc */", "fx.globalAlpha=1;/* bloc */", 'batteries : socle (2)');
+patch("/* portes */", "/* portes */fx.globalAlpha=__pv;", 'batteries : socle (3)');
+patch("fx.strokeStyle='rgba(120,140,160,.9)';fx.lineWidth=2;fx.strokeRect(cx-88,y-9,176,22);", "fx.strokeStyle='rgba(120,140,160,.9)';fx.lineWidth=2;fx.strokeRect(cx-88,y-9,176,22);fx.globalAlpha=1;", 'batteries : socle (4)');
+patch("fx.moveTo(x0+12,top+60+v*5);fx.lineTo(x0+ZW-12,top+60+v*5)", "fx.moveTo(x0+12,top+72+v*5);fx.lineTo(x0+ZW-12,top+72+v*5)", 'batteries : rayures');
+patch("fx.strokeText(wt,cx,top+58)", "fx.strokeText(wt,cx,top+66)", 'batteries : texte (1)');
+patch("fx.fillText(wt,cx,top+58)", "fx.fillText(wt,cx,top+66)", 'batteries : texte (2)');
+// vue robots, menu Options : libellés sur 2 lignes si besoin, bouton ON/OFF centré à droite (il passait sous la case)
+patch(".zcm.xqr{position:static;width:100%;height:38px;border-radius:9px;text-align:left;padding:0 12px;font-size:15px;font-weight:700;margin-top:5px;white-space:nowrap;overflow:hidden}", ".zcm.xqr{position:static;width:100%;height:auto;min-height:40px;border-radius:9px;text-align:left;padding:5px 8px 5px 12px;font-size:14px;line-height:1.2;font-weight:700;margin-top:5px;white-space:normal;overflow:hidden;display:flex;align-items:center;gap:8px}", 'options robots : cases');
+patch(".xqs{float:right;font-size:12px;font-weight:800;padding:3px 8px;border-radius:9px;background:rgba(60,220,140,.28);color:#9dffd0;margin-top:3px}", ".xqs{margin-left:auto;flex:none;white-space:nowrap;font-size:12px;font-weight:800;padding:3px 8px;border-radius:9px;background:rgba(60,220,140,.28);color:#9dffd0}", 'options robots : bouton ON');
+// vue robots : occupe toute la carte (1672×941, plus de bandes noires) et la jauge voiture ne dépasse plus à droite
+patch("#zenV{position:absolute;left:0;top:0;width:1600px;height:900px;", "#zenV{position:absolute;left:0;top:0;width:1672px;height:941px;", 'vue robots plein cadre');
+patch("SC=1600/1672,", "SC=1,", 'vue robots échelle 1');
+patch("#zev{position:absolute;left:1330px;top:738px;width:332px;", "#zev{position:absolute;left:1296px;top:738px;width:332px;", 'jauge voiture vue robots');
 // production solaire du jour (kWh) sur la tuile
 patch("T('sPvS',Math.round(ST.pvN*100)+' % du max');", "T('sPvS',(D.pvDay!=null&&isFinite(D.pvDay)?'Auj. '+(Math.round(D.pvDay*10)/10).toString().replace('.',',')+' kWh · ':'')+Math.round(ST.pvN*100)+' %'+(D.pvDay!=null&&isFinite(D.pvDay)?'':' du max'));", 'production du jour');
 // batteries : « Charge » / « Décharge » en toutes lettres au lieu des flèches (positif = charge, comme derived())
@@ -108,7 +126,7 @@ const view = 'const TAZZ = {\nCSS: ' + JSON.stringify(rw(css)) + ',\n' +
   // verrou de la voiture : détection par défaut (carLkJs la remplace par la sienne) ; D.evLock mis à jour si l'éditeur n'en fixe pas
   "var carLock=function(st){try{var L=Object.keys(st).filter(function(i){return i.indexOf('lock.')===0&&/voiture|car|auto|ev|megane|tesla|zoe|twingo|model/i.test(i+' '+((st[i].attributes||{}).friendly_name||''))});if(!L.length)return null;var un=L.some(function(i){return /unlocked|open|unlocking/.test(st[i].state)});return un?'unlocked':'locked'}catch(e){return null}};\n" +
   "setInterval(function(){try{if(!D.lockCfg){var h=getHass();if(h)D.evLock=carLock(h.states)}}catch(e){}},2000);\n" +
-  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/waterheater.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/cams.js', root), 'utf8') + '\n}\n};';
+  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/extratiles.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/cams.js', root), 'utf8') + '\n}\n};';
 // photos d'origine de chaque marque (src/photos/<nom>/bg, bgn, bgn2, zen .jpg), embarquées dans la carte
 const phDir = new URL('src/photos/', root), PH_FILES = [['BG', 'bg'], ['BGN', 'bgn'], ['BGN2', 'bgn2'], ['ZEN', 'zen']];
 const phSets = fs.existsSync(phDir) ? fs.readdirSync(phDir).filter(n => fs.statSync(new URL(n + '/', phDir)).isDirectory()).sort() : [];
