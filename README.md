@@ -26,6 +26,8 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 
 ![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
 
+![ISYPOWER vue robots](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
+
 ## Installation
 
 ### Avec HACS (dépôt personnalisé)
