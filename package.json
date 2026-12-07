@@ -1,6 +1,7 @@
 {
   "name": "tazzdel-outdoor-card",
   "version": "1.10.0",
+  "license": "GPL-3.0-or-later",
   "description": "Vue extérieure animée de tazzdel en carte Lovelace Home Assistant (marque réglable).",
   "type": "module",
   "scripts": { "build": "node tools/build.mjs" }

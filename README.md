@@ -10,6 +10,14 @@ Création : **tazzdel** · Intégration en carte, corrections et ajout d'options
 
 ![Carte Zendure (menu ☰)](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/zendure.jpg)
 
+### Version ISYPOWER
+
+![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
+
+![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
+
+![ISYPOWER vue robots](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
+
 ### En situation réelle (photos Zendure)
 
 Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord et vue robots Zendure.
@@ -19,14 +27,6 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 ![Mode tableau de bord](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-tableau.jpg)
 
 ![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
-
-### Version ISYPOWER
-
-![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
-
-![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
-
-![ISYPOWER vue robots](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-robots.jpg)
 
 ## Installation
 
@@ -240,8 +240,16 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 
 - 🎨 Vue, animations et idées : **[tazzdel](https://github.com/tazzdel)**, tout le mérite lui revient !
 - 🔧 Transformation en carte Home Assistant : **Biwaire**, avec l'accord de tazzdel.
-- Licence MIT, au nom des deux auteurs. Aucune garantie : la carte est fournie telle quelle, chacun l'utilise sous sa propre responsabilité (notamment les commandes envoyées aux batteries et le calibrage).
+- Aucune garantie : la carte est fournie telle quelle, chacun l'utilise sous sa propre responsabilité (notamment les commandes envoyées aux batteries et le calibrage).
 - Aucune vente, aucune publicité, aucun don demandé.
+
+## Licence
+
+© 2026 **tazzdel** et **Biwaire**
+
+- **Code** : [GPL-3.0](LICENSE). Vous pouvez l'utiliser, le modifier et le partager ; toute version modifiée que vous redistribuez doit rester libre, sous GPL-3.0, avec son code source et la mention des auteurs.
+- **Images** (photos des scènes, aperçus) : [CC BY-NC 4.0](LICENSE-IMAGES.md). Partage et modification autorisés en citant tazzdel et Biwaire, **pas d'utilisation commerciale**.
+- Les marques et logos (Zendure, Izypower / Isypower…) restent à leurs propriétaires.
 
 ## Développement
 
