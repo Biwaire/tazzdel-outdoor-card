@@ -2,7 +2,7 @@
 
 La vue « Installation solaire extérieure » animée de **tazzdel**, en carte Lovelace pour Home Assistant : panneaux, batteries, voiture, météo, prévisions Solcast.
 
-Création : **tazzdel** · intégration en carte : **Biwaire**. Projet communautaire non officiel.
+Création : **tazzdel** · Intégration en carte, corrections et ajout d'options : **Biwaire**. Projet communautaire non officiel.
 
 ![Vue de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/jour.jpg)
 
@@ -19,6 +19,12 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 ![Mode tableau de bord](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-tableau.jpg)
 
 ![Vue robots Zendure](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/reel-zendure.jpg)
+
+### Version ISYPOWER
+
+![ISYPOWER de jour](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-jour.jpg)
+
+![ISYPOWER de nuit](https://raw.githubusercontent.com/Biwaire/tazzdel-outdoor-card/main/images/isypower-nuit.jpg)
 
 ## Installation
 
