@@ -1,6 +1,6 @@
 /* tazzdel-outdoor-card @@VERSION@@ · vue « Installation solaire extérieur » de tazzdel, en carte Home Assistant.
    Création : tazzdel · intégration en carte : Biwaire. Projet communautaire non officiel.
-   © 2026 tazzdel et Biwaire · code : GPL-3.0-or-later · images intégrées : CC BY-NC 4.0 (voir LICENSE et LICENSE-IMAGES.md). */
+   © 2026 tazzdel et Biwaire · licence CC BY-NC-SA 4.0 (code et images) : pas de revente · voir LICENSE. */
 const VERSION = '@@VERSION@@';
 
 /*@@VIEW@@*/
