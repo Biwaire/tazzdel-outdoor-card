@@ -61,6 +61,7 @@ Tous sont disponibles dans l'éditeur visuel.
 | `batteries` | Batteries | Jusqu'à 4 : `name`, `level`, `power` ou `power_in` / `power_out`, `temperature`, `min`, `max`, `invert` | auto |
 | `water_heater` | Chauffe-eau (tuile en option) | `name`, `power`, `temperature`, `entities` : voir ci-dessous | — |
 | `heating` | Chauffage / pompe à chaleur (tuile en option) | `name`, `entity`, `power`, `temperature`, `entities` : voir ci-dessous | — |
+| `solar_info` | Production solaire : mois, année, économies (option) | `month`, `year`, `total`, `savings`, `price`, `entities` : voir ci-dessous | — |
 | `grid_info` | Réseau : consommation du jour (option) | `day`, `hp`, `hc`, `cost`, `export`, `period`, `price_hp`, `price_hc`, `entities` : voir ci-dessous | — |
 | `has_car` | Affichage et options | Afficher la voiture électrique | `true` |
 | `fullscreen_button` | Affichage et options | Bouton plein écran en bas à droite | `true` |
@@ -140,6 +141,40 @@ heating:
     - sensor.pac_energie_jour
 ```
 
+## Tuile Production solaire : mois, année, économies
+
+La tuile **Production solaire** a aussi sa petite flèche ▾. Un appui ouvre un panneau avec :
+
+- la production **en ce moment** et **aujourd'hui** ;
+- la part **autoconsommée** et la part **injectée** du jour (si l'injection du jour est renseignée dans la rubrique Réseau) ;
+- la production **du mois**, **de l'année** et **depuis l'installation** ;
+- les **économies** : votre capteur d'économies, ou une estimation (production × prix du kWh) ;
+- vos **autres entités** (pic du jour, onduleur, prévision…).
+
+Tout se règle dans l'éditeur, rubrique « Production solaire : mois, année, économies ». Rien n'est obligatoire.
+
+```yaml
+solar_info:
+  month: sensor.pv_production_mois     # kWh du mois
+  year: sensor.pv_production_annee     # kWh de l'année
+  total: sensor.pv_production_totale   # kWh depuis l'installation
+  savings: sensor.economies_solaires   # facultatif : € (sinon estimation avec le prix)
+  price: 0.2516                        # €/kWh acheté
+  entities:
+    - sensor.pv_pic_du_jour
+```
+
+## Passer à la vue robots
+
+- **Tablette et smartphone** : glissez le doigt vers la gauche sur la vue extérieure pour aller à la vue robots, et vers la droite pour revenir.
+- **Ordinateur** : une flèche › à droite ouvre la vue robots, une flèche ‹ à gauche ramène à la vue extérieure.
+
+## Options : décors et seuils
+
+- « Décors de Noël / saison » : **OFF** coupe les décors, **ON** les remet selon la date. Le choix reste en mémoire.
+- « Seuil RÉSEAU » et « Seuil CONSO MAISON » restent en mémoire. Au-dessus du seuil, un bandeau rouge s'affiche, la tuile Réseau clignote et les robots givrent (si ces options sont activées).
+- Ces réglages sont gardés dans le navigateur : chaque appareil a les siens.
+
 ## Tuile Réseau : consommation du jour, HP / HC, coût
 
 La tuile **Réseau** a maintenant une petite flèche ▾, comme le chauffe-eau. Touchez-la pour ouvrir un panneau avec :
@@ -212,4 +247,4 @@ Menu ☰ → 🔧 **Calibrage intelligent**. Une seule batterie à la fois voit 
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel, extraite de son fichier `energy-dashboard` avec `node tools/extract.mjs fichier.html`, puis `python3 tools/debrand.py`.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.9.0` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.10.0` (HACS s'en sert pour les mises à jour).

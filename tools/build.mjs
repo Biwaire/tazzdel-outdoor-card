@@ -90,6 +90,9 @@ patch(".xqs{float:right;font-size:12px;font-weight:800;padding:3px 8px;border-ra
 patch("#zenV{position:absolute;left:0;top:0;width:1600px;height:900px;", "#zenV{position:absolute;left:0;top:0;width:1672px;height:941px;", 'vue robots plein cadre');
 patch("SC=1600/1672,", "SC=1,", 'vue robots échelle 1');
 patch("#zev{position:absolute;left:1330px;top:738px;width:332px;", "#zev{position:absolute;left:1296px;top:738px;width:332px;", 'jauge voiture vue robots');
+// Décors de Noël / saison coupés depuis le panneau Options (window.__noelOff, voir src/extras.js)
+patch("var X2={eco:false,", "var X2=window.__X2={eco:false,", 'X2 accessible');
+patch("function feteNow(){if(X2.feteForce!=null)", "function feteNow(){if(window.__noelOff&&X2.feteForce==null)return null;if(X2.feteForce!=null)", 'Noël coupé');
 // production solaire du jour (kWh) sur la tuile
 patch("T('sPvS',Math.round(ST.pvN*100)+' % du max');", "T('sPvS',(D.pvDay!=null&&isFinite(D.pvDay)?'Auj. '+(Math.round(D.pvDay*10)/10).toString().replace('.',',')+' kWh · ':'')+Math.round(ST.pvN*100)+' %'+(D.pvDay!=null&&isFinite(D.pvDay)?'':' du max'));", 'production du jour');
 // batteries : « Charge » / « Décharge » en toutes lettres au lieu des flèches (positif = charge, comme derived())
@@ -126,7 +129,7 @@ const view = 'const TAZZ = {\nCSS: ' + JSON.stringify(rw(css)) + ',\n' +
   // verrou de la voiture : détection par défaut (carLkJs la remplace par la sienne) ; D.evLock mis à jour si l'éditeur n'en fixe pas
   "var carLock=function(st){try{var L=Object.keys(st).filter(function(i){return i.indexOf('lock.')===0&&/voiture|car|auto|ev|megane|tesla|zoe|twingo|model/i.test(i+' '+((st[i].attributes||{}).friendly_name||''))});if(!L.length)return null;var un=L.some(function(i){return /unlocked|open|unlocking/.test(st[i].state)});return un?'unlocked':'locked'}catch(e){return null}};\n" +
   "setInterval(function(){try{if(!D.lockCfg){var h=getHass();if(h)D.evLock=carLock(h.states)}}catch(e){}},2000);\n" +
-  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/extratiles.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/cams.js', root), 'utf8') + '\n}\n};';
+  js + '\n' + fs.readFileSync(new URL('src/brand.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/extratiles.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/cams.js', root), 'utf8') + '\n' + fs.readFileSync(new URL('src/extras.js', root), 'utf8') + '\n}\n};';
 // photos d'origine de chaque marque (src/photos/<nom>/bg, bgn, bgn2, zen .jpg), embarquées dans la carte
 const phDir = new URL('src/photos/', root), PH_FILES = [['BG', 'bg'], ['BGN', 'bgn'], ['BGN2', 'bgn2'], ['ZEN', 'zen']];
 const phSets = fs.existsSync(phDir) ? fs.readdirSync(phDir).filter(n => fs.statSync(new URL(n + '/', phDir)).isDirectory()).sort() : [];

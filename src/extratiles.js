@@ -80,8 +80,9 @@
 
   /* ---------- énergie / coût (tuile Réseau) ---------- */
   function kwh(id) { var s = st(id), v = num(s); if (v == null) return null; var u = ((s.attributes || {}).unit_of_measurement || '').toLowerCase(); return u === 'wh' ? v / 1000 : u === 'mwh' ? v * 1000 : v; }
-  function fK(v) { return v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1).replace('.', ',') + ' kWh'; }
-  function fE(v) { return v == null ? '—' : v.toFixed(2).replace('.', ',') + ' €'; }
+  function sp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); }
+  function fK(v) { if (v == null) return '—'; var a = Math.abs(v) >= 100 ? sp(String(Math.round(v))) : (Math.round(v * 10) / 10).toFixed(1).replace('.', ','); return a + ' kWh'; }
+  function fE(v) { if (v == null) return '—'; var p = v.toFixed(2).split('.'); return sp(p[0]) + ',' + p[1] + ' €'; }
   function pr(v) { v = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(v) ? null : v; }
   function period(c) {   // 'hc', 'hp' ou null
     var s = st(c.period); if (!s) return null; var v = String(s.state).toLowerCase();
@@ -108,6 +109,38 @@
       if (!c.day && !c.hp && !c.hc && !c.cost) h += '<div class="no">Choisissez la consommation du jour (ou HP / HC), le coût et le prix du kWh dans l\'éditeur : section « Réseau : consommation du jour ».</div>';
       return h;
     }, hint: 'Réseau → Autres entités : couleur Tempo, puissance souscrite, index du compteur…' };
+
+  /* ---------- production solaire : jour, mois, année, économies (tuile Production solaire) ---------- */
+  var SV = { k: 'sv', cfg: get('siGet'), icon: '', def: 'Production solaire', el: null,
+    pop: function (c) {
+      var day = c.pv_day ? kwh(c.pv_day) : null, mo = c.month ? kwh(c.month) : null, yr = c.year ? kwh(c.year) : null, tot = c.total ? kwh(c.total) : null;
+      var ex = c.export ? kwh(c.export) : null, pz = pr(c.price), sav = c.savings ? num(st(c.savings)) : null, h = '', bx = 0;
+      var v = document.getElementById('sPv');
+      h += '<div class="sum">';
+      if (c.pv_day) { h += '<div data-id="' + esc(c.pv_day) + '">Aujourd\'hui<b>' + fK(day) + '</b></div>'; bx++; }
+      if (c.year) { h += '<div data-id="' + esc(c.year) + '">Cette année<b>' + fK(yr) + '</b></div>'; bx++; }
+      else if (c.month) { h += '<div data-id="' + esc(c.month) + '">Ce mois<b>' + fK(mo) + '</b></div>'; bx++; }
+      if (c.savings) { h += '<div data-id="' + esc(c.savings) + '">Économies<b>' + fE(sav) + '</b></div>'; bx++; }
+      else if (pz != null && (yr != null || day != null)) { h += '<div>Économies ' + (yr != null ? 'année' : 'du jour') + '<b>' + fE((yr != null ? yr : day) * pz) + '</b></div>'; bx++; }
+      h += '</div>'; if (!bx) h = '';
+      if (v) h += '<div class="r"' + (c.pv ? ' data-id="' + esc(c.pv) + '"' : '') + '><span>En ce moment</span><b>' + esc(v.textContent) + '</b></div>';
+      if (c.pv_day) h += '<div class="r" data-id="' + esc(c.pv_day) + '"><span>Aujourd\'hui</span><b>' + fK(day) + (pz != null && day != null ? '<em>' + fE(day * pz) + '</em>' : '') + '</b></div>';
+      if (c.pv_day && c.export && day != null && ex != null && day > 0) { var au = Math.max(0, day - ex); h += '<div class="r" data-id="' + esc(c.export) + '"><span>Autoconsommé · injecté</span><b>' + Math.round(au / day * 100) + ' %<em>' + fK(ex) + ' injectés</em></b></div>'; }
+      if (c.month) h += '<div class="r" data-id="' + esc(c.month) + '"><span>Ce mois</span><b>' + fK(mo) + (pz != null && mo != null ? '<em>' + fE(mo * pz) + '</em>' : '') + '</b></div>';
+      if (c.year) h += '<div class="r" data-id="' + esc(c.year) + '"><span>Cette année</span><b>' + fK(yr) + (pz != null && yr != null ? '<em>' + fE(yr * pz) + '</em>' : '') + '</b></div>';
+      if (c.total) h += '<div class="r" data-id="' + esc(c.total) + '"><span>Depuis l\'installation</span><b>' + (tot != null && tot >= 10000 ? (Math.round(tot / 100) / 10).toFixed(1).replace('.', ',') + ' MWh' : fK(tot)) + (pz != null && tot != null ? '<em>' + fE(tot * pz) + '</em>' : '') + '</b></div>';
+      if (!c.month && !c.year && !c.total && !c.savings) h += '<div class="no">Choisissez la production du mois, de l\'année, le total et les économies dans l\'éditeur : section « Production solaire : mois, année, économies ».</div>';
+      else if (pz != null && !c.savings) h += '<div class="no">€ = production × ' + String(pz).replace('.', ',') + ' €/kWh (estimation).</div>';
+      return h;
+    }, hint: 'Production solaire → Autres entités : pic du jour, prévision, onduleur…' };
+
+  function attach(K, id) {
+    var vv = document.getElementById(id), T = vv && vv.closest ? vv.closest('.sT') : null;
+    if (!T || K.el === T) return;
+    K.el = T; T.classList.add('xg'); var sv = T.querySelector('svg'); K.icon = sv ? sv.outerHTML : '';
+    if (!T.querySelector('.more')) { var mo = document.createElement('span'); mo.className = 'more'; mo.textContent = '▾'; T.appendChild(mo); }
+    T.addEventListener('click', function (e) { e.stopPropagation(); setOpen(POP.__k === K && POP.style.display !== 'none' ? null : K); });
+  }
 
   /* ---------- définitions des deux tuiles ---------- */
   var KINDS = [
@@ -209,13 +242,13 @@
     var sum = W.reduce(function (a, b) { return a + b; }, 0), g = (L1 - L0 - sum) / (W.length - 1), x = L0;
     all.forEach(function (t, i) { t.style.left = x + 'px'; t.style.width = W[i] + 'px'; x += W[i] + g; });
   }
-  function setOpen(K) { if (!POP) return; POP.__k = K; POP.style.display = K ? '' : 'none'; if (HUD) HUD.style.zIndex = K ? '60' : ''; POP.__h = ''; if (K) drawPop(); }
+  function setOpen(K) { if (!POP) return; POP.__k = K; POP.style.display = K ? '' : 'none'; if (HUD) HUD.style.zIndex = K ? '64' : ''; POP.__h = ''; if (K) drawPop(); }
   function drawPop() {
     var K = POP && POP.__k; if (!K || POP.style.display === 'none') return; var c = K.cfg(); if (!c) { setOpen(null); return; }
-    var zid = K.k === 'hp' ? zone(c) : K.k === 'gr' ? null : c.entity, L = list(c), e = zid && st(zid), sub = e && /^climate\./.test(zid) && e.attributes.hvac_action ? ' <small>' + esc(ACTIONS[e.attributes.hvac_action] || e.attributes.hvac_action) + '</small>' : '';
+    var zid = K.k === 'hp' ? zone(c) : K.k === 'gr' || K.k === 'sv' ? null : c.entity, L = list(c), e = zid && st(zid), sub = e && /^climate\./.test(zid) && e.attributes.hvac_action ? ' <small>' + esc(ACTIONS[e.attributes.hvac_action] || e.attributes.hvac_action) + '</small>' : '';
     var h = '<div class="hd">' + K.icon + esc(c.name || K.def) + (K.k === 'hp' && zones(c).length > 1 ? ' <small>· ' + esc(zname(zid)) + '</small>' : '') + sub + '<span class="x" data-x="1">×</span></div>' + K.pop(c);
     if (L.length) L.forEach(function (x) { h += '<div class="r" data-id="' + esc(x.entity) + '"><span>' + esc(label(x)) + '</span><b>' + esc(fmt(x.entity)) + '</b></div>'; });
-    else if (!(K.k === 'gr' && !c.day && !c.hp && !c.hc && !c.cost)) h += '<div class="no">Ajoutez d\'autres entités dans l\'éditeur (' + K.hint + ')</div>';
+    else if (!(K.k === 'gr' && !c.day && !c.hp && !c.hc && !c.cost) && !(K.k === 'sv' && !c.month && !c.year && !c.total && !c.savings)) h += '<div class="no">Ajoutez d\'autres entités dans l\'éditeur (' + K.hint + ')</div>';
     if (POP.__h !== h) { POP.innerHTML = h; POP.__h = h; }
     var tl = parseFloat(K.el.style.left) || 0, tw = parseFloat(K.el.style.width) || 200;
     POP.style.left = Math.max(10, Math.min(1672 - 550, tl + tw - 540)) + 'px';
@@ -244,12 +277,8 @@
         }
       });
     }
-    var gv = document.getElementById('sGr'), gT = gv && gv.closest ? gv.closest('.sT') : null;
-    if (gT && GR.el !== gT) {
-      GR.el = gT; gT.classList.add('xg'); var sv = gT.querySelector('svg'); GR.icon = sv ? sv.outerHTML : '';
-      if (!gT.querySelector('.more')) { var mo = document.createElement('span'); mo.className = 'more'; mo.textContent = '▾'; gT.appendChild(mo); }
-      gT.addEventListener('click', function (e) { e.stopPropagation(); setOpen(POP.__k === GR && POP.style.display !== 'none' ? null : GR); });
-    }
+    attach(GR, 'sGr'); attach(SV, 'sPv');
+    try { var zb = document.querySelector('.tzbody'); if (zb && zb.classList.contains('zenon') && POP && POP.__k) setOpen(null); } catch (e) { }
     var shownK = KINDS.filter(function (K) { return K.on(K.cfg()); }), s = shownK.map(function (K) { return K.k; }).join(',');
     if (s !== sig) { layout(shownK); sig = s; }
     shownK.forEach(function (K) {
@@ -259,7 +288,7 @@
       if (b.textContent !== (r.sb || ' ')) b.textContent = r.sb || ' ';
       el.className = 'sT xt' + (r.cls ? ' ' + r.cls : '');
     });
-    if (POP.__k && POP.__k !== GR && shownK.indexOf(POP.__k) < 0) setOpen(null);
+    if (POP.__k && POP.__k !== GR && POP.__k !== SV && shownK.indexOf(POP.__k) < 0) setOpen(null);
     drawPop();
   }
   /* ---------- menu en pages : flèche droite / flèche gauche au lieu d'une longue liste ---------- */

@@ -100,9 +100,10 @@ class TazzdelOutdoorCard extends HTMLElement {
   _brand() {
     const c = this._c, m = photoMode(c), P = PHOTO_SETS[m];
     const whGet = () => this._c && this._c.water_heater, hpGet = () => this._c && this._c.heating, heads = () => !(this._c && this._c.robot_heads === false);
+    const siGet = () => { if (!this._c) return null; const E = k => { try { return this._ent(k); } catch (e) { return null; } }; return Object.assign({ pv: E('pv'), pv_day: E('pv_day'), export: (this._c.grid_info || {}).export }, this._c.solar_info || {}); };
     const giGet = () => { if (!this._c) return null; let g = null; try { g = this._ent('grid'); } catch (e) { } return Object.assign({ grid: g }, this._c.grid_info || {}); };
-    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub, whGet, hpGet, giGet, heads };
-    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color), whGet, hpGet, giGet, heads };
+    if (P) return { photos: m, ph: (typeof TZ_PH !== 'undefined' && TZ_PH[m]) || null, name: P.name, sub: P.sub, whGet, hpGet, giGet, siGet, heads };
+    return { photos: 'neutre', name: c.brand || '', sub: c.brand_sub || '', logo: c.brand_logo, color: rgbCss(c.brand_color), sub_color: rgbCss(c.brand_sub_color), whGet, hpGet, giGet, siGet, heads };
   }
   _tazzData(D, UN, X) {
     const h = this._h; if (!h) return; const S = h.states, c = this._c;
@@ -256,6 +257,7 @@ const LBL = {
   fullscreen_button: 'Bouton plein écran', robot_heads: 'Têtes des robots qui bougent', ev_min: 'Voiture en charge à partir de (W)',
   wh_name: 'Nom de la tuile', wh_power: 'Puissance (W)', wh_temp: 'Température', wh_entities: 'Autres entités (affichées en touchant la tuile)',
   hp_name: 'Nom de la tuile', hp_entity: 'Thermostats / pompes à chaleur (un ou plusieurs)', hp_power: 'Puissance (W)', hp_temp: 'Température intérieure (facultatif)', hp_entities: 'Autres entités (affichées en touchant la tuile)',
+  si_month: 'Production du mois (kWh)', si_year: 'Production de l\'année (kWh)', si_total: 'Production totale (kWh)', si_savings: 'Économies (€)', si_price: 'Prix du kWh acheté (€/kWh)', si_entities: 'Autres entités (affichées en touchant la tuile)',
   gi_name: 'Nom', gi_day: 'Consommation du jour (kWh)', gi_hp: 'Heures pleines du jour (kWh)', gi_hc: 'Heures creuses du jour (kWh)', gi_cost: 'Coût du jour (€)', gi_export: 'Injection du jour (kWh)',
   gi_period: 'Période en cours (HP / HC)', gi_price_hp: 'Prix du kWh HP (ou base)', gi_price_hc: 'Prix du kWh HC', gi_entities: 'Autres entités (affichées en touchant la tuile)',
   has_car: 'Voiture électrique', invert_grid: 'Réseau inversé', invert_bat: 'Toutes les batteries inversées'
@@ -292,6 +294,9 @@ const HELP = {
   hp_name: 'Vide = « Chauffage ».', hp_entity: 'Plusieurs thermostats = une seule tuile avec un choix de zone dans le panneau. Une entité climate.… permet d\'allumer, éteindre, régler la consigne, le mode et le préréglage depuis la carte. Un switch.… permet seulement allumer / éteindre.',
   hp_power: 'Ex. : sensor.…_pac_puissance · sensor.…_heat_pump_power', hp_temp: 'Vide = température du thermostat.',
   hp_entities: 'Ex. : température extérieure de la PAC, consommation du jour, COP… La tuile apparaît dès qu\'un thermostat, une puissance ou une température est choisi.',
+  si_month: 'Ex. : sensor.…_production_mois · sensor.…_energy_this_month', si_year: 'Ex. : sensor.…_production_annee · sensor.…_energy_this_year',
+  si_total: 'Ex. : sensor.…_total_energy · sensor.…_production_totale', si_savings: 'Si vous avez déjà un capteur d\'économies. Sinon, indiquez le prix du kWh : la carte estime (production × prix).',
+  si_price: 'En €/kWh, ex. 0,2516. Sert à estimer la valeur de la production.', si_entities: 'Ex. : pic de production du jour, onduleur, prévision…',
   gi_day: 'Vide = HP + HC additionnées. Ex. : sensor.…_consommation_jour · sensor.…_energy_import_today',
   gi_hp: 'Ex. : sensor.…_hp_today · sensor.…_heures_pleines_jour (utility_meter avec tarifs)', gi_hc: 'Ex. : sensor.…_hc_today · sensor.…_heures_creuses_jour',
   gi_cost: 'Vide = calculé avec les prix ci-dessous. Ex. : sensor.…_cout_jour · sensor.…_cost',
@@ -326,6 +331,10 @@ const SCHEMA = [
     { type: 'grid', name: '', schema: [{ name: 'hp_name', selector: { text: {} } }, { name: 'hp_entity', selector: { entity: { multiple: true, domain: ['climate', 'switch', 'input_boolean'] } } }] },
     { type: 'grid', name: '', schema: [{ name: 'hp_power', selector: SENSOR }, { name: 'hp_temp', selector: { entity: { domain: ['sensor', 'climate'] } } }] },
     { name: 'hp_entities', selector: { entity: { multiple: true } } }] },
+  { type: 'expandable', name: 'solar_info', title: 'Production solaire : mois, année, économies (option)', icon: 'mdi:solar-power-variant', schema: [
+    { type: 'grid', name: '', schema: [{ name: 'si_month', selector: SENSOR }, { name: 'si_year', selector: SENSOR }, { name: 'si_total', selector: SENSOR }, { name: 'si_savings', selector: SENSOR },
+      { name: 'si_price', selector: { number: { min: 0, max: 5, step: 0.0001, mode: 'box', unit_of_measurement: '€/kWh' } } }] },
+    { name: 'si_entities', selector: { entity: { multiple: true } } }] },
   { type: 'expandable', name: 'grid_info', title: 'Réseau : consommation du jour, HP / HC, coût (option)', icon: 'mdi:transmission-tower', schema: [
     { type: 'grid', name: '', schema: [{ name: 'gi_day', selector: SENSOR }, { name: 'gi_cost', selector: SENSOR }, { name: 'gi_hp', selector: SENSOR }, { name: 'gi_hc', selector: SENSOR }, { name: 'gi_export', selector: SENSOR },
       { name: 'gi_period', selector: { entity: { domain: ['sensor', 'binary_sensor', 'select', 'input_select', 'input_boolean'] } } }] },
@@ -341,6 +350,7 @@ function toForm(c) {
   const d = Object.assign({}, c); d.has_car = c.has_car !== false; d.fullscreen_button = c.fullscreen_button !== false; d.robot_heads = c.robot_heads !== false; d.photos = photoMode(c); d.brand = c.brand || ''; d.brand_sub = c.brand_sub || '';
   (c.batteries || []).slice(0, 4).forEach((b, i) => { d['bat' + (i + 1)] = Object.assign({}, b); }); delete d.batteries;
   const hp = c.heating || {}; d.heating = { hp_name: hp.name || '', hp_entity: (Array.isArray(hp.entity) ? hp.entity : hp.entity ? [hp.entity] : []), hp_power: hp.power || '', hp_temp: hp.temperature || '', hp_entities: (hp.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
+  const si = c.solar_info || {}; d.solar_info = { si_month: si.month || '', si_year: si.year || '', si_total: si.total || '', si_savings: si.savings || '', si_price: si.price, si_entities: (si.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
   const gi = c.grid_info || {}; d.grid_info = { gi_day: gi.day || '', gi_hp: gi.hp || '', gi_hc: gi.hc || '', gi_cost: gi.cost || '', gi_export: gi.export || '', gi_period: gi.period || '', gi_price_hp: gi.price_hp, gi_price_hc: gi.price_hc, gi_entities: (gi.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
   const w = c.water_heater || {}; d.water_heater = { wh_name: w.name || '', wh_power: w.power || '', wh_temp: w.temperature || '', wh_entities: (w.entities || []).map(e => typeof e === 'string' ? e : e && e.entity).filter(Boolean) };
   return d;
@@ -360,6 +370,12 @@ function fromForm(d, type, prev) {
       const he = (Array.isArray(f.hp_entity) ? f.hp_entity : f.hp_entity ? [f.hp_entity] : []).filter(Boolean);
       const w = clean({ name: (f.hp_name || '').trim(), entity: he.length > 1 ? he : he[0], power: f.hp_power, temperature: f.hp_temp }) || {};
       if (ents.length) w.entities = ents; if (Object.keys(w).length) c.heating = w; return;
+    }
+    if (k === 'solar_info') {
+      const f = d[k] || {}, old = ((prev && prev.solar_info && prev.solar_info.entities) || []).filter(e => e && typeof e === 'object');
+      const ents = (f.si_entities || []).filter(Boolean).map(id => old.find(e => e.entity === id) || id);
+      const g = clean({ name: prev && prev.solar_info && prev.solar_info.name, month: f.si_month, year: f.si_year, total: f.si_total, savings: f.si_savings, price: f.si_price }) || {};
+      if (ents.length) g.entities = ents; if (Object.keys(g).length) c.solar_info = g; return;
     }
     if (k === 'grid_info') {
       const f = d[k] || {}, old = ((prev && prev.grid_info && prev.grid_info.entities) || []).filter(e => e && typeof e === 'object');
