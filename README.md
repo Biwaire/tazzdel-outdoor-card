@@ -30,9 +30,11 @@ Captures d'une installation réelle : nuit avec brouillard, mode tableau de bord
 
 ## Installation
 
-### Avec HACS (dépôt personnalisé)
-1. HACS → ⋮ → **Dépôts personnalisés** → collez l'URL de ce dépôt, catégorie **Tableau de bord** (Lovelace).
-2. Installez **Tazzdel Outdoor Card**, puis rechargez le navigateur.
+### Avec le Marketplace (Home Assistant 2026.11 et plus)
+1. Paramètres → **Marketplace** → **Ajouter depuis un lien** → collez `https://github.com/Biwaire/tazzdel-outdoor-card`, type **Tableau de bord**.
+2. Installez **Tazzdel Outdoor Card**, puis videz le cache (Ctrl + F5 ou rechargez l'application).
+
+> Home Assistant 2026.10 ou plus ancien : HACS → ⋮ → **Dépôts personnalisés**, même adresse, catégorie **Tableau de bord**.
 
 ### À la main
 1. Copiez `dist/tazzdel-outdoor-card.js` dans `config/www/`.
@@ -270,4 +272,4 @@ Seule la **version officielle** de ce dépôt est suivie. Si vous avez modifié 
 - `src/tazzdel/view.js` et `view.css` : la vue de tazzdel, extraite de son fichier `energy-dashboard` avec `node tools/extract.mjs fichier.html`, puis `python3 tools/debrand.py`.
 - `tools/build.mjs` assemble le tout : `npm run build`.
 
-Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.10.0` (HACS s'en sert pour les mises à jour).
+Pour publier une version : changez `version` dans `package.json`, lancez `npm run build`, puis créez une release GitHub avec un tag du type `v1.10.0` (le Marketplace s'en sert pour les mises à jour).
